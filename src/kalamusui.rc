@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE gui SYSTEM "kpartgui.dtd">
-<gui name="kalamus" version="8">
+<gui name="kalamus" version="9">
     <MenuBar>
         <Menu name="file">
             <Action name="file_open_folder" append="open_merge"/>
@@ -51,6 +51,7 @@
             <Action name="view_toggle_files"/>
             <Action name="view_toggle_outline"/>
             <Action name="view_limit_line_width"/>
+            <Action name="view_dark_mode"/>
         </Menu>
         <Menu name="tools">
             <text>&amp;Tools</text>

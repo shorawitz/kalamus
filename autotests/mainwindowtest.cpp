@@ -21,6 +21,10 @@
 #include <QTest>
 #include <QTimer>
 #include <KToolBar>
+#include <KColorSchemeManager>
+#include <QAbstractItemModel>
+#include <QStatusBar>
+#include <QToolButton>
 #include <KXMLGUIFactory>
 #include <QMenu>
 
@@ -190,6 +194,39 @@ private Q_SLOTS:
         MainWindow again;
         again.restoreSession();
         QCOMPARE(again.findChild<MarkdownEditor *>()->markdown(), QString());
+    }
+
+    void darkModeSwitch()
+    {
+        MainWindow window;
+        window.show();
+        QAction *dark = window.actionCollection()->action(u"view_dark_mode"_s);
+        QVERIFY(dark && dark->isCheckable());
+        auto *button = window.statusBar()->findChild<QToolButton *>(u"darkModeButton"_s);
+        QVERIFY(button);
+        QCOMPARE(button->defaultAction(), dark);
+        auto *view = qobject_cast<QMenu *>(window.guiFactory()->container(u"view"_s, &window));
+        QVERIFY(view && view->actions().contains(dark));
+
+        auto baseIsDark = [] {
+            return QApplication::palette().color(QPalette::Base).lightness() < 128;
+        };
+        const bool wasDark = baseIsDark();
+        QCOMPARE(dark->isChecked(), wasDark);
+
+        dark->trigger(); // flips
+        QCoreApplication::processEvents();
+        QCOMPARE(baseIsDark(), !wasDark);
+        QCOMPARE(dark->isChecked(), !wasDark);
+        QCOMPARE(KColorSchemeManager::instance()->activeSchemeId(), wasDark ? u"BreezeLight"_s : u"BreezeDark"_s);
+
+        dark->trigger(); // and back
+        QCoreApplication::processEvents();
+        QCOMPARE(baseIsDark(), wasDark);
+        QCOMPARE(dark->isChecked(), wasDark);
+
+        // Back to following the system, as the other tests expect.
+        KColorSchemeManager::instance()->activateScheme(KColorSchemeManager::instance()->model()->index(0, 0));
     }
 
     void clearListIsRemembered()

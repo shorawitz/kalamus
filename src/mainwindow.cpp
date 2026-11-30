@@ -32,6 +32,10 @@
 #include <KSelectAction>
 #include <KSharedConfig>
 #include <KStandardAction>
+#include <QApplication>
+#include <QToolButton>
+#include <QStatusBar>
+#include <KColorSchemeManager>
 #include <KStandardGuiItem>
 
 using namespace Qt::StringLiterals;
@@ -94,6 +98,15 @@ MainWindow::MainWindow(QWidget *parent)
     connect(m_editor->document(), &QTextDocument::modificationChanged, this, &MainWindow::updateCaption);
 
     setupActions();
+
+    // Bottom left, under the side panels: the light/dark switch.
+    auto *darkButton = new QToolButton(this);
+    darkButton->setObjectName(u"darkModeButton"_s);
+    darkButton->setDefaultAction(m_darkMode);
+    darkButton->setAutoRaise(true);
+    darkButton->setToolButtonStyle(Qt::ToolButtonIconOnly);
+    statusBar()->addWidget(darkButton);
+
     resize(1100, 760); // first-run size; setupGUI() restores the saved one
     setupGUI(Default, u"kalamusui.rc"_s);
 
@@ -313,6 +326,12 @@ void MainWindow::setupActions()
         applySettings();
     });
 
+    m_darkMode = add(u"view_dark_mode"_s, i18n("&Dark Mode"), QString(), {});
+    m_darkMode->setCheckable(true);
+    m_darkMode->setToolTip(i18n("Switch between light and dark colors"));
+    updateDarkModeSwitch();
+    connect(m_darkMode, &QAction::triggered, this, &MainWindow::setDarkMode);
+
     m_checkSpelling = add(u"tools_spelling_auto"_s, i18n("Check &Spelling"), u"tools-check-spelling"_s, QKeySequence(Qt::SHIFT | Qt::Key_F7));
     m_checkSpelling->setCheckable(true);
     m_checkSpelling->setToolTip(i18n("Underline misspelled words as you type"));
@@ -387,6 +406,35 @@ void MainWindow::showSettings()
     dialog->setAttribute(Qt::WA_DeleteOnClose);
     connect(dialog, &KConfigDialog::settingsChanged, this, &MainWindow::applySettings);
     dialog->show();
+}
+
+void MainWindow::setDarkMode(bool dark)
+{
+    KColorSchemeManager *manager = KColorSchemeManager::instance();
+    const QModelIndex scheme = manager->indexForSchemeId(dark ? u"BreezeDark"_s : u"BreezeLight"_s);
+    if (scheme.isValid()) {
+        manager->activateScheme(scheme); // remembered, like a choice in Settings
+    }
+    updateDarkModeSwitch(); // e.g. back off when the scheme is missing
+}
+
+void MainWindow::updateDarkModeSwitch()
+{
+    if (!m_darkMode) {
+        return;
+    }
+    const bool dark = QApplication::palette().color(QPalette::Base).lightness() < 128;
+    m_darkMode->setChecked(dark);
+    // What a click switches to: the sun in dark mode, the moon in light mode.
+    m_darkMode->setIcon(QIcon::fromTheme(dark ? u"weather-clear-symbolic"_s : u"weather-clear-night-symbolic"_s, QIcon::fromTheme(u"contrast"_s)));
+}
+
+bool MainWindow::event(QEvent *event)
+{
+    if (event->type() == QEvent::ApplicationPaletteChange) {
+        updateDarkModeSwitch(); // Settings, Plasma or the switch changed the colours
+    }
+    return KXmlGuiWindow::event(event);
 }
 
 void MainWindow::refreshOutline()

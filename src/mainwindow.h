@@ -55,6 +55,15 @@ private:
     void rememberRecent(const QString &path);
     void refreshOutline();
     void showSettings();
+    /// Switch between Breeze Light and Breeze Dark.
+    void setDarkMode(bool dark);
+    /// Check the dark-mode switch when the colours in use are dark.
+    void updateDarkModeSwitch();
+
+protected:
+    bool event(QEvent *event) override;
+
+private:
 
     MarkdownEditor *m_editor;
     FileTree *m_tree;
@@ -67,5 +76,6 @@ private:
     KRecentFilesAction *m_recentFiles = nullptr;
     QAction *m_limitWidth = nullptr;
     QAction *m_checkSpelling = nullptr;
+    QAction *m_darkMode = nullptr;
     KSelectAction *m_spellingLanguage = nullptr;
 };
