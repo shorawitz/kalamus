@@ -14,6 +14,12 @@ namespace Exporter
 /// GitHub-flavoured Markdown (tables, task lists, strikethrough, autolinks) to an HTML fragment.
 QString toHtmlFragment(const QString &markdown);
 
+/// The text a reader sees: no markers, link addresses or image paths.
+QString toPlainText(const QString &markdown);
+
+/// Words in @p markdown as a reader sees them (see toPlainText()).
+int wordCount(const QString &markdown);
+
 /// A complete, styled HTML page. Math is rendered in the browser with KaTeX.
 QString toHtmlDocument(const QString &markdown, const QString &title);
 

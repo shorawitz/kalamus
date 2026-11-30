@@ -34,6 +34,8 @@
 #include <KStandardAction>
 #include <QApplication>
 #include <QToolButton>
+#include <QLocale>
+#include <QLabel>
 #include <QStatusBar>
 #include <KColorSchemeManager>
 #include <KStandardGuiItem>
@@ -106,6 +108,22 @@ MainWindow::MainWindow(QWidget *parent)
     darkButton->setAutoRaise(true);
     darkButton->setToolButtonStyle(Qt::ToolButtonIconOnly);
     statusBar()->addWidget(darkButton);
+
+    // Bottom right: the word count, re-counted shortly after typing stops.
+    m_wordCount = new QLabel(this);
+    m_wordCount->setObjectName(u"wordCount"_s);
+    m_wordCount->setContentsMargins(0, 0, 6, 0);
+    statusBar()->addPermanentWidget(m_wordCount);
+    m_wordCountTimer = new QTimer(this);
+    m_wordCountTimer->setSingleShot(true);
+    m_wordCountTimer->setInterval(300);
+    connect(m_wordCountTimer, &QTimer::timeout, this, [this] {
+        m_documentWords = Exporter::wordCount(m_editor->markdown());
+        updateWordCount();
+    });
+    connect(m_editor->document(), &QTextDocument::contentsChanged, m_wordCountTimer, qOverload<>(&QTimer::start));
+    connect(m_editor, &QTextEdit::selectionChanged, this, &MainWindow::updateWordCount);
+    m_wordCountTimer->start();
 
     resize(1100, 760); // first-run size; setupGUI() restores the saved one
     setupGUI(Default, u"kalamusui.rc"_s);
@@ -406,6 +424,25 @@ void MainWindow::showSettings()
     dialog->setAttribute(Qt::WA_DeleteOnClose);
     connect(dialog, &KConfigDialog::settingsChanged, this, &MainWindow::applySettings);
     dialog->show();
+}
+
+void MainWindow::updateWordCount()
+{
+    const QLocale locale;
+    const QTextCursor cursor = m_editor->textCursor();
+    if (cursor.hasSelection()) {
+        // QTextCursor uses U+2029 between paragraphs.
+        const QString selected = cursor.selectedText().replace(QChar::ParagraphSeparator, u'\n');
+        const int words = Exporter::wordCount(selected);
+        m_wordCount->setText(i18ncp("@info:status words in the selection, then in the document",
+                                    "%2 of %3 word",
+                                    "%2 of %3 words",
+                                    m_documentWords,
+                                    locale.toString(words),
+                                    locale.toString(m_documentWords)));
+    } else {
+        m_wordCount->setText(i18ncp("@info:status words in the document", "%2 word", "%2 words", m_documentWords, locale.toString(m_documentWords)));
+    }
 }
 
 void MainWindow::setDarkMode(bool dark)

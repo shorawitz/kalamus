@@ -11,6 +11,7 @@ class KSelectAction;
 class QAction;
 class FindBar;
 class OutlinePanel;
+class QLabel;
 class QTimer;
 class MarkdownEditor;
 class QDockWidget;
@@ -59,6 +60,8 @@ private:
     void setDarkMode(bool dark);
     /// Check the dark-mode switch when the colours in use are dark.
     void updateDarkModeSwitch();
+    /// Words in the document, or in the selection and the document.
+    void updateWordCount();
 
 protected:
     bool event(QEvent *event) override;
@@ -77,5 +80,8 @@ private:
     QAction *m_limitWidth = nullptr;
     QAction *m_checkSpelling = nullptr;
     QAction *m_darkMode = nullptr;
+    QLabel *m_wordCount = nullptr;
+    QTimer *m_wordCountTimer = nullptr;
+    int m_documentWords = 0;
     KSelectAction *m_spellingLanguage = nullptr;
 };

@@ -368,11 +368,13 @@ QString colorCodeBlocks(const QString &html, QString *styleSheet)
 }
 } // namespace
 
-QString Exporter::toHtmlFragment(const QString &markdown)
+namespace
+{
+/// Parse @p markdown with the GitHub extensions and render it with @p render.
+QString renderMarkdown(const QString &markdown, int options, const std::function<char *(cmark_node *, cmark_llist *)> &render)
 {
     cmark_gfm_core_extensions_ensure_registered();
 
-    const int options = CMARK_OPT_DEFAULT | CMARK_OPT_FOOTNOTES | CMARK_OPT_GITHUB_PRE_LANG;
     cmark_parser *parser = cmark_parser_new(options);
     for (const char *name : kExtensions) {
         if (cmark_syntax_extension *ext = cmark_find_syntax_extension(name)) {
@@ -384,13 +386,30 @@ QString Exporter::toHtmlFragment(const QString &markdown)
     cmark_parser_feed(parser, utf8.constData(), utf8.size());
     cmark_node *root = cmark_parser_finish(parser);
 
-    char *html = cmark_render_html(root, options, cmark_parser_get_syntax_extensions(parser));
-    const QString result = QString::fromUtf8(html);
+    char *text = render(root, cmark_parser_get_syntax_extensions(parser));
+    const QString result = QString::fromUtf8(text);
 
-    std::free(html);
+    std::free(text);
     cmark_node_free(root);
     cmark_parser_free(parser);
     return result;
+}
+} // namespace
+
+QString Exporter::toHtmlFragment(const QString &markdown)
+{
+    const int options = CMARK_OPT_DEFAULT | CMARK_OPT_FOOTNOTES | CMARK_OPT_GITHUB_PRE_LANG;
+    return renderMarkdown(markdown, options, [options](cmark_node *root, cmark_llist *extensions) {
+        return cmark_render_html(root, options, extensions);
+    });
+}
+
+QString Exporter::toPlainText(const QString &markdown)
+{
+    const int options = CMARK_OPT_DEFAULT | CMARK_OPT_FOOTNOTES;
+    return renderMarkdown(markdown, options, [options](cmark_node *root, cmark_llist *) {
+        return cmark_render_plaintext(root, options, 0);
+    });
 }
 
 QString Exporter::toHtmlDocument(const QString &markdown, const QString &title)
@@ -504,4 +523,15 @@ bool Exporter::exportWithPandoc(const QString &markdown, const QString &format, 
         return false;
     }
     return true;
+}
+
+int Exporter::wordCount(const QString &markdown)
+{
+    // Letters and digits, keeping "don't", "well-known", "2.5" and "1,000" as one word each.
+    static const QRegularExpression word(u"[\\p{L}\\p{N}\\p{M}]+(?:(?:['’\\-]|(?<=\\p{N})[.,](?=\\p{N}))[\\p{L}\\p{N}\\p{M}]+)*"_s);
+    int count = 0;
+    for (auto it = word.globalMatch(toPlainText(markdown)); it.hasNext(); it.next()) {
+        ++count;
+    }
+    return count;
 }

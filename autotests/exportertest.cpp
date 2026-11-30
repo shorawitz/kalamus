@@ -22,6 +22,29 @@ private:
     const QString m_markdown = u"# Title\n\n**bold** ~~gone~~\n\n- [x] done\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n$E = mc^2$\n"_s;
 
 private Q_SLOTS:
+    void wordCount_data()
+    {
+        QTest::addColumn<QString>("markdown");
+        QTest::addColumn<int>("words");
+        QTest::newRow("empty") << QString() << 0;
+        QTest::newRow("plain") << u"One two three."_s << 3;
+        QTest::newRow("markers don't count") << u"# Title\n\n**bold** and *it* ~~gone~~ `code`\n\n- item\n> quote"_s << 8;
+        QTest::newRow("link text, not the address") << u"See [the docs](https://example.com/a/b) now"_s << 4;
+        QTest::newRow("image path doesn't count") << u"![](images/photo-1.png) Caption"_s << 1;
+        QTest::newRow("contractions and hyphens") << u"Don't stop: well-known e-mail"_s << 4;
+        QTest::newRow("numbers") << u"Version 2.5 has 1,000 fixes. End.Next"_s << 7;
+        QTest::newRow("table cells") << u"| Name | Age |\n|---|---|\n| Ann | 30 |"_s << 4;
+        QTest::newRow("code block") << u"```python\nprint(x)\n```"_s << 2;
+        QTest::newRow("other scripts") << u"Café naïve Ελληνικά"_s << 3;
+    }
+
+    void wordCount()
+    {
+        QFETCH(QString, markdown);
+        QFETCH(int, words);
+        QCOMPARE(Exporter::wordCount(markdown), words);
+    }
+
     void htmlHasGfmFeatures()
     {
         const QString html = Exporter::toHtmlFragment(m_markdown);

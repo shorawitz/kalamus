@@ -24,6 +24,7 @@
 #include <KColorSchemeManager>
 #include <QAbstractItemModel>
 #include <QStatusBar>
+#include <QLabel>
 #include <QToolButton>
 #include <KXMLGUIFactory>
 #include <QMenu>
@@ -227,6 +228,30 @@ private Q_SLOTS:
 
         // Back to following the system, as the other tests expect.
         KColorSchemeManager::instance()->activateScheme(KColorSchemeManager::instance()->model()->index(0, 0));
+    }
+
+    void wordCountInTheStatusBar()
+    {
+        const QString path = write(u"words.md"_s, u"# Hello world\n\nThree [more](https://example.com) words here."_s);
+        MainWindow window;
+        window.openPath(path);
+        auto *label = window.statusBar()->findChild<QLabel *>(u"wordCount"_s);
+        QVERIFY(label);
+        QTRY_COMPARE(label->text(), u"6 words"_s);
+
+        auto *editor = window.findChild<MarkdownEditor *>();
+        editor->moveCursor(QTextCursor::End);
+        editor->insertPlainText(u" And one"_s);
+        QTRY_COMPARE(label->text(), u"8 words"_s);
+
+        QTextCursor cursor(editor->document());
+        cursor.movePosition(QTextCursor::Start);
+        cursor.movePosition(QTextCursor::EndOfBlock, QTextCursor::KeepAnchor); // "# Hello world"
+        editor->setTextCursor(cursor);
+        QCOMPARE(label->text(), u"2 of 8 words"_s);
+
+        editor->moveCursor(QTextCursor::End);
+        QCOMPARE(label->text(), u"8 words"_s);
     }
 
     void clearListIsRemembered()
