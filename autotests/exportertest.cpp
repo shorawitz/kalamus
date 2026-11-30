@@ -22,27 +22,35 @@ private:
     const QString m_markdown = u"# Title\n\n**bold** ~~gone~~\n\n- [x] done\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n$E = mc^2$\n"_s;
 
 private Q_SLOTS:
-    void wordCount_data()
+    void textStats_data()
     {
         QTest::addColumn<QString>("markdown");
         QTest::addColumn<int>("words");
-        QTest::newRow("empty") << QString() << 0;
-        QTest::newRow("plain") << u"One two three."_s << 3;
-        QTest::newRow("markers don't count") << u"# Title\n\n**bold** and *it* ~~gone~~ `code`\n\n- item\n> quote"_s << 8;
-        QTest::newRow("link text, not the address") << u"See [the docs](https://example.com/a/b) now"_s << 4;
-        QTest::newRow("image path doesn't count") << u"![](images/photo-1.png) Caption"_s << 1;
-        QTest::newRow("contractions and hyphens") << u"Don't stop: well-known e-mail"_s << 4;
-        QTest::newRow("numbers") << u"Version 2.5 has 1,000 fixes. End.Next"_s << 7;
-        QTest::newRow("table cells") << u"| Name | Age |\n|---|---|\n| Ann | 30 |"_s << 4;
-        QTest::newRow("code block") << u"```python\nprint(x)\n```"_s << 2;
-        QTest::newRow("other scripts") << u"Café naïve Ελληνικά"_s << 3;
+        QTest::addColumn<int>("characters");
+        QTest::newRow("empty") << QString() << 0 << 0;
+        QTest::newRow("plain") << u"One two three."_s << 3 << 14;
+        QTest::newRow("markers don't count") << u"# Title\n\n**bold** and *it* ~~gone~~ `code`\n\n- item\n> quote"_s << 8 << 35;
+        QTest::newRow("list numbers don't count") << u"1. first\n2. second"_s << 2 << 11;
+        QTest::newRow("link text, not the address") << u"See [the docs](https://example.com/a/b) now"_s << 4 << 16;
+        QTest::newRow("image doesn't count") << u"![a photo](images/photo-1.png) Caption"_s << 1 << 8;
+        QTest::newRow("raw HTML doesn't count") << u"<br> Hi <b>there</b>"_s << 2 << 9; // the space after <br> is text
+        QTest::newRow("contractions and hyphens") << u"Don't stop: well-known e-mail"_s << 4 << 29;
+        QTest::newRow("numbers") << u"Version 2.5 has 1,000 fixes. End.Next"_s << 7 << 37;
+        QTest::newRow("table cells") << u"| Name | Age |\n|---|---|\n| Ann | 30 |"_s << 4 << 12;
+        QTest::newRow("code block") << u"```python\nprint(x)\n```"_s << 2 << 8;
+        QTest::newRow("lines of a paragraph join with a space") << u"one\ntwo"_s << 2 << 7;
+        QTest::newRow("other scripts") << u"Café naïve Ελληνικά"_s << 3 << 19;
+        QTest::newRow("accents and emoji are one character") << u"e\u0301 \U0001F44D\U0001F3FD"_s << 1 << 3;
     }
 
-    void wordCount()
+    void textStats()
     {
         QFETCH(QString, markdown);
         QFETCH(int, words);
-        QCOMPARE(Exporter::wordCount(markdown), words);
+        QFETCH(int, characters);
+        const auto stats = Exporter::textStats(markdown);
+        QCOMPARE(stats.words, words);
+        QCOMPARE(stats.characters, characters);
     }
 
     void htmlHasGfmFeatures()

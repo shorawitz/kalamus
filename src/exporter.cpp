@@ -15,6 +15,7 @@
 #include <QPrinter>
 #include <QProcess>
 #include <QStandardPaths>
+#include <QTextBoundaryFinder>
 #include <QTextDocument>
 #include <QUrl>
 
@@ -370,8 +371,8 @@ QString colorCodeBlocks(const QString &html, QString *styleSheet)
 
 namespace
 {
-/// Parse @p markdown with the GitHub extensions and render it with @p render.
-QString renderMarkdown(const QString &markdown, int options, const std::function<char *(cmark_node *, cmark_llist *)> &render)
+/// Parse @p markdown with the GitHub extensions and hand the tree to @p use.
+QString withParsedMarkdown(const QString &markdown, int options, const std::function<QString(cmark_node *, cmark_llist *)> &use)
 {
     cmark_gfm_core_extensions_ensure_registered();
 
@@ -386,12 +387,17 @@ QString renderMarkdown(const QString &markdown, int options, const std::function
     cmark_parser_feed(parser, utf8.constData(), utf8.size());
     cmark_node *root = cmark_parser_finish(parser);
 
-    char *text = render(root, cmark_parser_get_syntax_extensions(parser));
-    const QString result = QString::fromUtf8(text);
+    const QString result = use(root, cmark_parser_get_syntax_extensions(parser));
 
-    std::free(text);
     cmark_node_free(root);
     cmark_parser_free(parser);
+    return result;
+}
+
+QString takeString(char *text)
+{
+    const QString result = QString::fromUtf8(text);
+    std::free(text);
     return result;
 }
 } // namespace
@@ -399,16 +405,52 @@ QString renderMarkdown(const QString &markdown, int options, const std::function
 QString Exporter::toHtmlFragment(const QString &markdown)
 {
     const int options = CMARK_OPT_DEFAULT | CMARK_OPT_FOOTNOTES | CMARK_OPT_GITHUB_PRE_LANG;
-    return renderMarkdown(markdown, options, [options](cmark_node *root, cmark_llist *extensions) {
-        return cmark_render_html(root, options, extensions);
+    return withParsedMarkdown(markdown, options, [options](cmark_node *root, cmark_llist *extensions) {
+        return takeString(cmark_render_html(root, options, extensions));
     });
 }
 
 QString Exporter::toPlainText(const QString &markdown)
 {
-    const int options = CMARK_OPT_DEFAULT | CMARK_OPT_FOOTNOTES;
-    return renderMarkdown(markdown, options, [options](cmark_node *root, cmark_llist *) {
-        return cmark_render_plaintext(root, options, 0);
+    // Not cmark's plain-text renderer: it keeps list numbers, bullets and table pipes.
+    return withParsedMarkdown(markdown, CMARK_OPT_DEFAULT | CMARK_OPT_FOOTNOTES, [](cmark_node *root, cmark_llist *) {
+        QString text;
+        cmark_iter *iter = cmark_iter_new(root);
+        cmark_node *skipping = nullptr; // an image: its alt text isn't shown
+        for (cmark_event_type event; (event = cmark_iter_next(iter)) != CMARK_EVENT_DONE;) {
+            cmark_node *node = cmark_iter_get_node(iter);
+            const int type = cmark_node_get_type(node);
+            if (skipping) {
+                if (node == skipping && event == CMARK_EVENT_EXIT) {
+                    skipping = nullptr;
+                }
+                continue;
+            }
+            if (event == CMARK_EVENT_ENTER) {
+                switch (type) {
+                case CMARK_NODE_TEXT:
+                case CMARK_NODE_CODE:
+                case CMARK_NODE_CODE_BLOCK:
+                    text += QString::fromUtf8(cmark_node_get_literal(node));
+                    break;
+                case CMARK_NODE_SOFTBREAK:
+                    text += u' ';
+                    break;
+                case CMARK_NODE_LINEBREAK:
+                    text += u'\n';
+                    break;
+                case CMARK_NODE_IMAGE:
+                    skipping = node;
+                    break;
+                default:
+                    break; // markers and raw HTML aren't text
+                }
+            } else if ((type & CMARK_NODE_TYPE_MASK) != CMARK_NODE_TYPE_INLINE && !text.endsWith(u'\n') && !text.isEmpty()) {
+                text += u'\n'; // the end of a paragraph, heading, table cell…
+            }
+        }
+        cmark_iter_free(iter);
+        return text;
     });
 }
 
@@ -525,13 +567,21 @@ bool Exporter::exportWithPandoc(const QString &markdown, const QString &format, 
     return true;
 }
 
-int Exporter::wordCount(const QString &markdown)
+Exporter::TextStats Exporter::textStats(const QString &markdown)
 {
     // Letters and digits, keeping "don't", "well-known", "2.5" and "1,000" as one word each.
     static const QRegularExpression word(u"[\\p{L}\\p{N}\\p{M}]+(?:(?:['’\\-]|(?<=\\p{N})[.,](?=\\p{N}))[\\p{L}\\p{N}\\p{M}]+)*"_s);
-    int count = 0;
-    for (auto it = word.globalMatch(toPlainText(markdown)); it.hasNext(); it.next()) {
-        ++count;
+    const QString text = toPlainText(markdown);
+    TextStats stats;
+    for (auto it = word.globalMatch(text); it.hasNext(); it.next()) {
+        ++stats.words;
     }
-    return count;
+    // Characters as a reader counts them: "é" and "👍" are one each; line breaks aren't counted.
+    QTextBoundaryFinder graphemes(QTextBoundaryFinder::Grapheme, text);
+    for (int from = 0, to; (to = int(graphemes.toNextBoundary())) > 0; from = to) {
+        if (text.at(from) != u'\n') {
+            ++stats.characters;
+        }
+    }
+    return stats;
 }

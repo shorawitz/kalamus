@@ -118,7 +118,7 @@ MainWindow::MainWindow(QWidget *parent)
     m_wordCountTimer->setSingleShot(true);
     m_wordCountTimer->setInterval(300);
     connect(m_wordCountTimer, &QTimer::timeout, this, [this] {
-        m_documentWords = Exporter::wordCount(m_editor->markdown());
+        m_documentStats = Exporter::textStats(m_editor->markdown());
         updateWordCount();
     });
     connect(m_editor->document(), &QTextDocument::contentsChanged, m_wordCountTimer, qOverload<>(&QTimer::start));
@@ -429,20 +429,30 @@ void MainWindow::showSettings()
 void MainWindow::updateWordCount()
 {
     const QLocale locale;
-    const QTextCursor cursor = m_editor->textCursor();
-    if (cursor.hasSelection()) {
+    const Exporter::TextStats total = m_documentStats;
+    QString words;
+    QString characters;
+    if (const QTextCursor cursor = m_editor->textCursor(); cursor.hasSelection()) {
         // QTextCursor uses U+2029 between paragraphs.
-        const QString selected = cursor.selectedText().replace(QChar::ParagraphSeparator, u'\n');
-        const int words = Exporter::wordCount(selected);
-        m_wordCount->setText(i18ncp("@info:status words in the selection, then in the document",
-                                    "%2 of %3 word",
-                                    "%2 of %3 words",
-                                    m_documentWords,
-                                    locale.toString(words),
-                                    locale.toString(m_documentWords)));
+        const auto selected = Exporter::textStats(cursor.selectedText().replace(QChar::ParagraphSeparator, u'\n'));
+        words = i18ncp("@info:status words in the selection, then in the document",
+                       "%2 of %3 word",
+                       "%2 of %3 words",
+                       total.words,
+                       locale.toString(selected.words),
+                       locale.toString(total.words));
+        characters = i18ncp("@info:status characters in the selection, then in the document",
+                            "%2 of %3 character",
+                            "%2 of %3 characters",
+                            total.characters,
+                            locale.toString(selected.characters),
+                            locale.toString(total.characters));
     } else {
-        m_wordCount->setText(i18ncp("@info:status words in the document", "%2 word", "%2 words", m_documentWords, locale.toString(m_documentWords)));
+        words = i18ncp("@info:status words in the document", "%2 word", "%2 words", total.words, locale.toString(total.words));
+        characters = i18ncp("@info:status characters in the document", "%2 character", "%2 characters", total.characters, locale.toString(total.characters));
     }
+    m_wordCount->setText(i18nc("@info:status word count, then character count", "%1 · %2", words, characters));
+    m_wordCount->setToolTip(i18n("Counted in the text as it reads: Markdown markers, link addresses and line breaks aren't included"));
 }
 
 void MainWindow::setDarkMode(bool dark)

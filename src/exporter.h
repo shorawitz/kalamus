@@ -17,8 +17,12 @@ QString toHtmlFragment(const QString &markdown);
 /// The text a reader sees: no markers, link addresses or image paths.
 QString toPlainText(const QString &markdown);
 
-/// Words in @p markdown as a reader sees them (see toPlainText()).
-int wordCount(const QString &markdown);
+struct TextStats {
+    int words = 0;
+    int characters = 0; ///< spaces included, line breaks not
+};
+/// Words and characters in @p markdown as a reader sees them (see toPlainText()).
+TextStats textStats(const QString &markdown);
 
 /// A complete, styled HTML page. Math is rendered in the browser with KaTeX.
 QString toHtmlDocument(const QString &markdown, const QString &title);

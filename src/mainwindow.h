@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include "exporter.h"
+
 #include <KXmlGuiWindow>
 
 class FileTree;
@@ -60,7 +62,7 @@ private:
     void setDarkMode(bool dark);
     /// Check the dark-mode switch when the colours in use are dark.
     void updateDarkModeSwitch();
-    /// Words in the document, or in the selection and the document.
+    /// Words and characters in the document, or in the selection and the document.
     void updateWordCount();
 
 protected:
@@ -82,6 +84,6 @@ private:
     QAction *m_darkMode = nullptr;
     QLabel *m_wordCount = nullptr;
     QTimer *m_wordCountTimer = nullptr;
-    int m_documentWords = 0;
+    Exporter::TextStats m_documentStats;
     KSelectAction *m_spellingLanguage = nullptr;
 };
