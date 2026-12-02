@@ -71,6 +71,23 @@ Named after the *calamus*, the reed pen scribes wrote with.
 - **KDE first.** Breeze colours, Plasma fonts, KXmlGui menus/toolbars/shortcuts,
   single-click setting, standard dialogs.
 
+## Install
+
+**Flatpak:** download `kalamus-<version>-x86_64.flatpak` from the
+[latest release](https://github.com/shorawitz/kalamus/releases/latest) and install it:
+
+```bash
+flatpak install --user kalamus-0.2.2-x86_64.flatpak
+```
+
+Flatpak fetches the KDE runtime from Flathub if you don't have it yet. Kalamus then
+appears in your application menu under Office. This bundle doesn't update itself: to
+update, install the bundle from a newer release. See
+[Flatpak or build from source?](#flatpak) for what differs from a build from source.
+
+**From source:** see [Build](#build) below. Tested on Ubuntu 26.04 with Plasma 6.6;
+any distribution with Qt 6.6 and KDE Frameworks 6 should work.
+
 ## Build
 
 ```bash
@@ -152,7 +169,7 @@ source:
 
 ## Roadmap
 
-- Flatpak on Flathub
+- Publishing on Flathub
 - Focus and typewriter modes
 - Mermaid diagrams
 - Remote files through KIO
