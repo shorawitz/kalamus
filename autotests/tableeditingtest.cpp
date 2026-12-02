@@ -3,11 +3,13 @@
 
 #include "markdowneditor.h"
 #include "markdownhighlighter.h"
+#include "tablelayout.h"
 
 #include <QAbstractTextDocumentLayout>
 #include <QScrollBar>
 #include <QTest>
 #include <QTextBlock>
+#include <QTextDocument>
 
 using namespace Qt::StringLiterals;
 
@@ -72,6 +74,49 @@ private Q_SLOTS:
         const qreal oneLine = next - top;
         const qreal shortRow = layout->blockBoundingRect(editor.document()->findBlockByNumber(4)).top() - next;
         QVERIFY2(oneLine > shortRow * 1.6, qPrintable(u"wrapped row %1, short row %2"_s.arg(oneLine).arg(shortRow)));
+    }
+
+    // Issue #10: Qt's Markdown importer drops a cell's text after <br>; Kalamus hands it <br/>.
+    void breaksInCellsKeepTheirText_data()
+    {
+        QTest::addColumn<QString>("cell");
+        QTest::addColumn<QString>("drawn");
+        QTest::newRow("br") << u"first<br>second"_s << u"first<br/>second"_s;
+        QTest::newRow("spaces and case") << u"a <BR > b <br /> c"_s << u"a <br/> b <br/> c"_s;
+        QTest::newRow("already closed") << u"a<br/>b"_s << u"a<br/>b"_s;
+        QTest::newRow("code span stays literal") << u"`x<br>y` and z<br>w"_s << u"`x<br>y` and z<br/>w"_s;
+        QTest::newRow("no html") << u"plain **text**"_s << u"plain **text**"_s;
+    }
+
+    void breaksInCellsKeepTheirText()
+    {
+        QFETCH(QString, cell);
+        QFETCH(QString, drawn);
+        QCOMPARE(TableLayout::cellMarkdown(cell), drawn);
+    }
+
+    void rowsGrowForBreaksInCells()
+    {
+        MarkdownEditor editor;
+        editor.resize(700, 600);
+        editor.show();
+        editor.loadMarkdown(u"|a|b|\n|-|-|\n|x|first<br>second|\n|y|z|\n\nAfter"_s);
+        placeCursor(editor, u"After"_s);
+        QCoreApplication::processEvents();
+
+        // The cell draws both lines...
+        TableLayout layout;
+        layout.setFont(editor.font());
+        QTextDocument *doc = layout.cell(u"first<br>second"_s, false, 200, Qt::AlignLeft);
+        QVERIFY2(doc->toPlainText().contains(u"second"_s), qPrintable(doc->toPlainText()));
+
+        // ...and its row is tall enough for them, like a wrapped row.
+        auto *docLayout = editor.document()->documentLayout();
+        const qreal top = docLayout->blockBoundingRect(editor.document()->findBlockByNumber(2)).top();
+        const qreal next = docLayout->blockBoundingRect(editor.document()->findBlockByNumber(3)).top();
+        const qreal shortRow = docLayout->blockBoundingRect(editor.document()->findBlockByNumber(4)).top() - next;
+        QVERIFY2(next - top > shortRow * 1.6, qPrintable(u"row with <br> %1, short row %2"_s.arg(next - top).arg(shortRow)));
+        QCOMPARE(editor.markdown(), u"|a|b|\n|-|-|\n|x|first<br>second|\n|y|z|\n\nAfter"_s); // the file is unchanged
     }
 
     void blockStates()

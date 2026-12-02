@@ -56,6 +56,10 @@ public:
      */
     static QList<int> renderedPositions(const QString &source, const QString &rendered);
 
+    /// A cell's Markdown as handed to Qt to draw: each <br> becomes a <br/>, which Qt
+    /// keeps (it drops the rest of the cell after a <br>). Code spans stay as written.
+    static QString cellMarkdown(const QString &text);
+
 private:
     QTextDocument *document(const QString &text, bool header);
 

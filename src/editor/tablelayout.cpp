@@ -4,6 +4,7 @@
 #include "tablelayout.h"
 #include "spellchecker.h"
 
+#include <QRegularExpression>
 #include <QTextBlock>
 #include <QTextCursor>
 #include <QTextDocument>
@@ -16,6 +17,9 @@ using namespace Qt::StringLiterals;
 namespace
 {
 constexpr int kCacheLimit = 2000;
+
+const QRegularExpression kBreak(uR"(<br\s*/?>)"_s, QRegularExpression::CaseInsensitiveOption);
+const QRegularExpression kCodeSpan(uR"((`+)(.+?)(?<!`)\1(?!`))"_s);
 }
 
 void TableLayout::setFont(const QFont &font)
@@ -64,6 +68,28 @@ void TableLayout::clear()
     m_results.clear();
 }
 
+QString TableLayout::cellMarkdown(const QString &text)
+{
+    if (!text.contains(u'<')) {
+        return text;
+    }
+    // Qt's Markdown importer drops everything after an inline <br>, but keeps a <br/>.
+    // Code spans keep their <br> as written.
+    QString out;
+    int from = 0;
+    auto breaks = [&out](QStringView prose) {
+        out += prose.toString().replace(kBreak, u"<br/>"_s);
+    };
+    for (auto it = kCodeSpan.globalMatch(text); it.hasNext();) {
+        const auto m = it.next();
+        breaks(QStringView(text).mid(from, m.capturedStart() - from));
+        out += m.captured();
+        from = int(m.capturedEnd());
+    }
+    breaks(QStringView(text).mid(from));
+    return out;
+}
+
 QTextDocument *TableLayout::document(const QString &text, bool header)
 {
     const QString key = (header ? u"h:"_s : u"b:"_s) + text;
@@ -78,7 +104,7 @@ QTextDocument *TableLayout::document(const QString &text, bool header)
     f.setBold(header);
     doc->setDefaultFont(f);
     doc->setDocumentMargin(0);
-    doc->setMarkdown(text, QTextDocument::MarkdownDialectGitHub);
+    doc->setMarkdown(cellMarkdown(text), QTextDocument::MarkdownDialectGitHub);
     if (m_spellChecker && m_spellChecker->isEnabled()) {
         underlineMisspelled(doc.get());
     }
