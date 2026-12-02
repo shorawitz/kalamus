@@ -78,6 +78,18 @@ struct LineInfo {
 /// heading line then has its own state. @p checkSetext: also look below for an === or ---
 /// underline (lines met walking down a paragraph skip it: the line they continue would be
 /// part of that heading too).
+/// A line as a table row: without the block quote markers in front of it.
+QString tableText(const QString &line)
+{
+    return line.mid(MarkdownTable::quotePrefixLength(line));
+}
+
+/// How deep in block quotes a line is (tables only continue at the same depth).
+int quoteDepth(const QString &line)
+{
+    return int(QStringView(line).left(MarkdownTable::quotePrefixLength(line)).count(u'>'));
+}
+
 LineInfo classify(const QTextBlock &block, bool styled, bool checkSetext = true)
 {
     const QString text = block.text();
@@ -90,7 +102,7 @@ LineInfo classify(const QTextBlock &block, bool styled, bool checkSetext = true)
         || text.trimmed().startsWith(u"$$"_s) || kHeading.match(text).hasMatch() || kRule.match(text).hasMatch()
         || kRefDefinition.match(text).hasMatch() || kSetextUnderline.match(text).hasMatch()
         || (!styled && checkSetext && MarkdownHighlighter::setextLevel(block) > 0)
-        || (text.contains(u'|') && (MarkdownTable::isDelimiterRow(text) || MarkdownTable::isDelimiterRow(block.next().text())))) {
+        || (text.contains(u'|') && (MarkdownTable::isDelimiterRow(tableText(text)) || MarkdownTable::isDelimiterRow(tableText(block.next().text()))))) {
         info.kind = LineInfo::Breaker;
         return info;
     }
@@ -621,11 +633,14 @@ void MarkdownHighlighter::highlightBlock(const QString &text)
 
     // A table header is decided by looking at the next line, which QSyntaxHighlighter
     // does not re-check when that line changes. Re-style the line above when needed.
-    const bool delimiterRow = MarkdownTable::isDelimiterRow(text);
+    // A table may sit inside a block quote: its rows are read without the "> " in front.
+    const int quote = MarkdownTable::quotePrefixLength(text);
+    const QString row = text.mid(quote);
+    const bool delimiterRow = MarkdownTable::isDelimiterRow(row);
     const QTextBlock previous = currentBlock().previous();
     if (prev == TableHeader && !delimiterRow) {
         scheduleRehighlight(previous);
-    } else if (delimiterRow && prev != TableHeader && prev != TableDelimiter && prev != TableRow && previous.text().contains(u'|')) {
+    } else if (delimiterRow && prev != TableHeader && prev != TableDelimiter && prev != TableRow && tableText(previous.text()).contains(u'|')) {
         scheduleRehighlight(previous);
     }
 
@@ -708,14 +723,16 @@ void MarkdownHighlighter::highlightBlock(const QString &text)
         return flush(formats);
     }
 
-    if (text.contains(u'|')) {
+    if (row.contains(u'|')) {
+        const int depth = quoteDepth(text);
         int tableState = Normal;
         if (prev == TableHeader && delimiterRow) {
             tableState = TableDelimiter;
-        } else if ((prev == TableDelimiter || prev == TableRow) && !text.trimmed().isEmpty()) {
+        } else if ((prev == TableDelimiter || prev == TableRow) && !row.trimmed().isEmpty() && quoteDepth(previous.text()) == depth) {
             tableState = TableRow;
-        } else if (const QTextBlock next = currentBlock().next(); next.isValid() && MarkdownTable::isDelimiterRow(next.text())
-                   && MarkdownTable::splitRow(next.text()).size() == MarkdownTable::splitRow(text).size()) {
+        } else if (const QTextBlock next = currentBlock().next(); next.isValid() && quoteDepth(next.text()) == depth
+                   && MarkdownTable::isDelimiterRow(tableText(next.text()))
+                   && MarkdownTable::splitRow(tableText(next.text())).size() == MarkdownTable::splitRow(row).size()) {
             tableState = TableHeader;
         }
 
@@ -724,23 +741,32 @@ void MarkdownHighlighter::highlightBlock(const QString &text)
             if (!active) {
                 // The editor paints this table as a grid. Collapse the source; rows keep
                 // one invisible full-size character so each grid row gets a line's height.
+                // In a quote the "> " stays, and the grid is drawn after it.
                 apply(0, text.size(), m_hidden);
                 if (tableState != TableDelimiter) {
-                    formats[0] = tableRowStrut(currentBlock());
+                    QTextCharFormat marker = m_marker; // full size, not the hidden text's
+                    marker.setFontPointSize(document()->defaultFont().pointSizeF());
+                    marker.setFontLetterSpacingType(QFont::PercentageSpacing);
+                    marker.setFontLetterSpacing(100);
+                    for (int i = 0; i < quote; ++i) {
+                        formats[i] = marker;
+                    }
+                    formats[quote] = tableRowStrut(currentBlock());
                 }
                 return flush(formats);
             }
-            apply(0, text.size(), tableState == TableHeader ? m_tableHeader : m_table);
+            apply(0, quote, m_marker);
+            apply(quote, text.size() - quote, tableState == TableHeader ? m_tableHeader : m_table);
             if (tableState == TableDelimiter) {
                 apply(0, text.size(), m_marker);
                 return flush(formats);
             }
-            for (int i = 0; i < text.size(); ++i) {
+            for (int i = quote; i < text.size(); ++i) {
                 if (text.at(i) == u'|' && (i == 0 || text.at(i - 1) != u'\\')) {
                     apply(i, 1, m_marker);
                 }
             }
-            highlightInline(text, 0, formats, active);
+            highlightInline(text, quote, formats, active);
             return flush(formats);
         }
     }
@@ -1252,6 +1278,16 @@ qreal MarkdownHighlighter::contentWidth() const
     return m_contentWidth;
 }
 
+qreal MarkdownHighlighter::tableIndent(const QString &quotePrefix) const
+{
+    return quotePrefix.isEmpty() ? 0 : QFontMetricsF(document()->defaultFont()).horizontalAdvance(quotePrefix);
+}
+
+qreal MarkdownHighlighter::tableWidth(const QString &quotePrefix) const
+{
+    return m_contentWidth > 0 ? qMax<qreal>(1, m_contentWidth - tableIndent(quotePrefix)) : m_contentWidth;
+}
+
 qreal MarkdownHighlighter::pointSizeForLineHeight(qreal height) const
 {
     const QFont base = document()->defaultFont();
@@ -1275,7 +1311,7 @@ QTextCharFormat MarkdownHighlighter::tableRowStrut(const QTextBlock &block) cons
     int row = -1;
     int index = 0;
     for (QTextBlock b = header; b.isValid(); b = b.next(), ++index) {
-        const QString text = b.text();
+        const QString text = tableText(b.text());
         if (index >= 2 && (text.trimmed().isEmpty() || !text.contains(u'|'))) {
             break;
         }
@@ -1288,7 +1324,8 @@ QTextCharFormat MarkdownHighlighter::tableRowStrut(const QTextBlock &block) cons
     if (!table || row < 0) {
         return format;
     }
-    const auto layout = m_tableLayout->compute(*table, m_contentWidth);
+    const QString quote = header.text().left(MarkdownTable::quotePrefixLength(header.text()));
+    const auto layout = m_tableLayout->compute(*table, tableWidth(quote));
     if (row < layout.rowHeights.size()) {
         format.setFontPointSize(pointSizeForLineHeight(layout.rowHeights.at(row)));
     }

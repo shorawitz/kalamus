@@ -84,6 +84,13 @@ QList<MarkdownTable::Cell> MarkdownTable::splitRow(const QString &line)
     return cells;
 }
 
+int MarkdownTable::quotePrefixLength(const QString &line)
+{
+    static const QRegularExpression quote(uR"(^ {0,3}(?:>[ \t]?)+)"_s);
+    const auto m = quote.match(line);
+    return m.hasMatch() ? int(m.capturedLength()) : 0;
+}
+
 bool MarkdownTable::isDelimiterRow(const QString &line)
 {
     if (!line.contains(u'|')) {

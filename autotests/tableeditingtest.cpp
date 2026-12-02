@@ -6,6 +6,7 @@
 #include "tablelayout.h"
 
 #include <QAbstractTextDocumentLayout>
+#include <QFontMetricsF>
 #include <QScrollBar>
 #include <QTest>
 #include <QTextBlock>
@@ -121,6 +122,45 @@ private Q_SLOTS:
         const qreal shortRow = docLayout->blockBoundingRect(editor.document()->findBlockByNumber(4)).top() - next;
         QVERIFY2(next - top > shortRow * 1.6, qPrintable(u"row with <br> %1, short row %2"_s.arg(next - top).arg(shortRow)));
         QCOMPARE(editor.markdown(), u"|a|b|\n|-|-|\n|x|first<br>second|\n|y|z|\n\nAfter"_s); // the file is unchanged
+    }
+
+    // Issue #14: a table inside a block quote is a table, drawn and edited like any other.
+    void tablesInQuotes()
+    {
+        MarkdownEditor editor;
+        editor.resize(700, 600);
+        editor.show();
+        editor.loadMarkdown(u"> Quote\n>\n> |a|b|\n> |-|-|\n> |1|2|\n> > |3|4|\n>\n> After\n\nEnd\n"_s);
+        placeCursor(editor, u"End"_s);
+        auto block = [&](int n) {
+            return editor.document()->findBlockByNumber(n);
+        };
+        QCOMPARE(block(2).userState(), int(MarkdownHighlighter::TableHeader));
+        QCOMPARE(block(3).userState(), int(MarkdownHighlighter::TableDelimiter));
+        QCOMPARE(block(4).userState(), int(MarkdownHighlighter::TableRow));
+        QVERIFY(!MarkdownHighlighter::isTableState(block(5).userState())); // a deeper quote isn't a row
+        QVERIFY(!MarkdownHighlighter::isTableState(block(6).userState()));
+
+        // A click in the drawn grid's first cell lands in that cell, after the "> ".
+        auto *layout = editor.document()->documentLayout();
+        const QRectF header = layout->blockBoundingRect(block(2)).translated(0, -editor.verticalScrollBar()->value());
+        const qreal indent = QFontMetricsF(editor.document()->defaultFont()).horizontalAdvance(u"> "_s);
+        QTest::mouseClick(editor.viewport(), Qt::LeftButton, {}, QPoint(int(header.left() + indent + 12), int(header.center().y())));
+        QCOMPARE(editor.textCursor().block().blockNumber(), 2);
+        QCOMPARE(editor.textCursor().positionInBlock(), 4); // after "a" in "> |a|b|"
+
+        // Tab past the last cell adds a row, and the rows keep their "> ".
+        editor.loadMarkdown(u"> |a|b|\n> |-|-|\n> |1|2|\n>\n> After\n"_s);
+        placeCursor(editor, u"2|"_s);
+        QTest::keyClick(&editor, Qt::Key_Tab);
+        QCOMPARE(editor.markdown(), u"> | a   | b   |\n> | --- | --- |\n> | 1   | 2   |\n> |     |     |\n>\n> After\n"_s);
+        QCOMPARE(editor.textCursor().block().blockNumber(), 3);
+        QVERIFY(editor.textCursor().positionInBlock() >= 3);
+
+        // Enter on that empty row leaves the table, and the quote goes on.
+        QTest::keyClick(&editor, Qt::Key_Return);
+        QCOMPARE(editor.markdown(), u"> | a   | b   |\n> | --- | --- |\n> | 1   | 2   |\n>\n> \n>\n> After\n"_s);
+        QCOMPARE(editor.textCursor().block().text(), u"> "_s);
     }
 
     void blockStates()

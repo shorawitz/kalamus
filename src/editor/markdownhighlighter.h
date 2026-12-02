@@ -119,6 +119,10 @@ public:
     /// Returns true when the width changed (the caller then re-styles tables).
     bool setContentWidth(qreal width);
     qreal contentWidth() const;
+    /// How far a table inside a quote is drawn from the left: the width of its "> " markers.
+    qreal tableIndent(const QString &quotePrefix) const;
+    /// The width a table with that quote prefix may take (contentWidth() less its indent).
+    qreal tableWidth(const QString &quotePrefix) const;
 
 Q_SIGNALS:
     /// Some blocks were re-styled outside an edit (queued follow-ups).

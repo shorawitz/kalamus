@@ -35,6 +35,9 @@ public:
     static QList<Cell> splitRow(const QString &line);
     /// A `| --- | :-: |` line (it must contain a pipe, so `---` stays a rule).
     static bool isDelimiterRow(const QString &line);
+    /// How long the block quote markers at the start of @p line are ("> ", "> > "), 0 if none:
+    /// a table inside a quote is read from the rest of each line.
+    static int quotePrefixLength(const QString &line);
 
     /// @p lines: header, delimiter, then body rows.
     static std::optional<MarkdownTable> parse(const QStringList &lines);

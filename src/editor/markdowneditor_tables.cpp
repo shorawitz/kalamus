@@ -57,6 +57,31 @@ Qt::Alignment toQt(MarkdownTable::Align align)
         return Qt::AlignLeft;
     }
 }
+/// A table line without the block quote markers in front of it.
+QString tableText(const QString &line)
+{
+    return line.mid(MarkdownTable::quotePrefixLength(line));
+}
+
+/// @p markdown (lines of a table) with @p quote in front of every line.
+QString quoted(const QString &markdown, const QString &quote)
+{
+    if (quote.isEmpty()) {
+        return markdown;
+    }
+    QStringList lines = markdown.split(u'\n');
+    for (QString &line : lines) {
+        line.prepend(quote);
+    }
+    return lines.join(u'\n');
+}
+
+/// Where cell (@p row, @p column) starts in quoted(table.toMarkdown(), quote).
+int quotedCellOffset(const MarkdownTable &table, int row, int column, const QString &quote)
+{
+    const int line = row == 0 ? 0 : row + 1; // the delimiter line comes after the header
+    return table.cellOffset(row, column) + int(quote.size()) * (line + 1);
+}
 } // namespace
 
 // ---------------------------------------------------------------------------
@@ -86,7 +111,7 @@ std::optional<MarkdownEditor::TableContext> MarkdownEditor::tableAtCursor() cons
     int row = 0;
     int index = 0;
     for (QTextBlock b = first; b.isValid(); b = b.next(), ++index) {
-        lines.append(b.text());
+        lines.append(tableText(b.text()));
         if (b == block) {
             row = index <= 1 ? 0 : index - 1; // the delimiter line counts as the header
         }
@@ -99,8 +124,8 @@ std::optional<MarkdownEditor::TableContext> MarkdownEditor::tableAtCursor() cons
         return std::nullopt;
     }
 
-    const int position = cursor.positionInBlock();
-    const auto cells = MarkdownTable::splitRow(block.text());
+    const int position = cursor.positionInBlock() - MarkdownTable::quotePrefixLength(block.text());
+    const auto cells = MarkdownTable::splitRow(tableText(block.text()));
     int column = 0;
     for (int c = 0; c < cells.size(); ++c) {
         if (position >= cells[c].segmentStart) {
@@ -108,14 +133,14 @@ std::optional<MarkdownEditor::TableContext> MarkdownEditor::tableAtCursor() cons
         }
     }
     column = qBound(0, column, table->columnCount() - 1);
-    return TableContext{first, last, *table, row, column};
+    return TableContext{first, last, *table, row, column, first.text().left(MarkdownTable::quotePrefixLength(first.text()))};
 }
 
 void MarkdownEditor::writeTable(const TableContext &context, const MarkdownTable &table, int row, int column, bool selectCell)
 {
     const int start = context.first.position();
     const int end = context.last.position() + context.last.length() - 1;
-    const QString text = table.toMarkdown();
+    const QString text = quoted(table.toMarkdown(), context.quote);
 
     QTextCursor c(document());
     c.setPosition(start);
@@ -126,7 +151,7 @@ void MarkdownEditor::writeTable(const TableContext &context, const MarkdownTable
 
     row = qBound(0, row, table.rowCount() - 1);
     column = qBound(0, column, table.columnCount() - 1);
-    const int cellStart = start + table.cellOffset(row, column);
+    const int cellStart = start + quotedCellOffset(table, row, column, context.quote);
     const int cellEnd = cellStart + table.cell(row, column).size();
     c.setPosition(selectCell ? cellStart : cellEnd);
     c.setPosition(cellEnd, QTextCursor::KeepAnchor);
@@ -209,8 +234,10 @@ bool MarkdownEditor::handleTableKey(QKeyEvent *event)
     group.beginEditBlock();
     writeTable(*context, table, 0, 0, false);
     QTextCursor c(document());
-    c.setPosition(start + table.toMarkdown().size());
-    c.insertText(u"\n\n"_s); // a blank line ends the table
+    c.setPosition(start + quoted(table.toMarkdown(), context->quote).size());
+    // A blank line ends the table; in a quote that's a ">" line, and the quote goes on.
+    const QString quote = context->quote;
+    c.insertText(quote.isEmpty() ? u"\n\n"_s : u"\n"_s + quote.trimmed() + u'\n' + quote);
     group.endEditBlock();
     setTextCursor(c);
     return true;
@@ -302,18 +329,29 @@ MarkdownEditor::TableGrid MarkdownEditor::layoutTable(const QTextBlock &first) c
 
     QStringList lines;
     for (QTextBlock b = first; b.isValid() && (b == first || isTableBody(b)); b = b.next()) {
-        lines.append(b.text());
+        lines.append(tableText(b.text()));
         if (b.userState() != MarkdownHighlighter::TableDelimiter) {
             grid.rows.append(b);
-            grid.cells.append(MarkdownTable::splitRow(b.text()));
+            // Cell positions count from the start of the line, "> " included.
+            const int quote = MarkdownTable::quotePrefixLength(b.text());
+            auto cells = MarkdownTable::splitRow(tableText(b.text()));
+            for (auto &cell : cells) {
+                cell.start += quote;
+                cell.end += quote;
+                cell.segmentStart += quote;
+                cell.segmentEnd += quote;
+            }
+            grid.cells.append(cells);
         }
     }
     const auto table = MarkdownTable::parse(lines);
     if (!table) {
         return {};
     }
-    // Same engine and width as the highlighter, so the rows match the source lines.
-    const auto sizes = m_tableLayout->compute(*table, m_highlighter->contentWidth());
+    // Same engine and width as the highlighter, so the rows match the source lines. A table
+    // in a quote is drawn after its "> ".
+    const QString quote = first.text().left(MarkdownTable::quotePrefixLength(first.text()));
+    const auto sizes = m_tableLayout->compute(*table, m_highlighter->tableWidth(quote));
     qreal x = 0;
     for (int c = 0; c < table->columnCount(); ++c) {
         grid.align.append(table->alignment(c));
@@ -332,7 +370,7 @@ MarkdownEditor::TableGrid MarkdownEditor::layoutTable(const QTextBlock &first) c
 
     // A row reaches down to where the next row starts: Qt reports line heights without
     // the extra line spacing, which it adds when placing the next line.
-    const qreal left = layout->blockBoundingRect(first).translated(offset).left();
+    const qreal left = layout->blockBoundingRect(first).translated(offset).left() + m_highlighter->tableIndent(quote);
     for (int r = 0; r < grid.rows.size(); ++r) {
         const qreal top = layout->blockBoundingRect(grid.rows.at(r)).translated(offset).top();
         const qreal bottom = r + 1 < grid.rows.size() ? layout->blockBoundingRect(grid.rows.at(r + 1)).translated(offset).top()

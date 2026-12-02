@@ -135,6 +135,7 @@ private:
         MarkdownTable table;
         int row = 0; ///< 0 = header
         int column = 0;
+        QString quote; ///< the "> " in front of each line, for a table inside a block quote
     };
 
     /// A table drawn as a grid, in viewport coordinates.
