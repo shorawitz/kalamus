@@ -95,6 +95,34 @@ archive of that commit and pass it in:
 cmake -B build -DKALAMUS_JKQTPLOTTER_ARCHIVE=/path/to/JKQtPlotter-<commit>.tar.gz
 ```
 
+### Flatpak
+
+To build and run the Flatpak (needs `flatpak-builder`, or
+`flatpak install flathub org.flatpak.Builder` and `flatpak run org.flatpak.Builder` in its place):
+
+```bash
+flatpak-builder --user --install --force-clean build-flatpak io.github.shorawitz.Kalamus.yml
+flatpak run io.github.shorawitz.Kalamus
+```
+
+**Flatpak or build from source?** The Flatpak is easier to install and updates itself
+through Discover, but it runs in a sandbox, so a few things differ from a build from
+source:
+
+- **No Word or ODT export.** Those use pandoc, which isn't available inside the
+  Flatpak. HTML and PDF export work as usual.
+- **Files in your home folder only.** Elsewhere (another drive, `/mnt`, `/media`) you
+  can still open a single file through the Open dialog, but the Files panel, images
+  with relative paths and saving pasted images to `assets/` need the file's folder,
+  which the Flatpak can't see.
+- **Only the Breeze color schemes** are listed in Settings; schemes you installed
+  yourself aren't visible inside the sandbox. Following Plasma's color scheme and fonts
+  works as usual.
+- **Separate settings.** The Flatpak keeps its settings, recent files and personal
+  spelling dictionary in `~/.var/app/io.github.shorawitz.Kalamus`, apart from a
+  Kalamus built from source.
+- **Spelling dictionaries** come with the Flatpak rather than from your system.
+
 ## Shortcuts
 
 | Keys | Does |
