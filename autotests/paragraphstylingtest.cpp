@@ -69,6 +69,42 @@ private:
     }
 
 private Q_SLOTS:
+    // Issue #11: backslash escapes (https://spec.commonmark.org/0.31.2/#backslash-escapes).
+    void backslashEscapes()
+    {
+        MarkdownEditor editor;
+        editor.resize(900, 600);
+        editor.show();
+        const QString line = u"A \\*not italic\\* \\`not code\\` \\\\*real italic* `a\\*b` [x\\*y](https://example.com)"_s;
+        load(editor, line);
+        auto at = [&](const QString &needle, int offset = 0) {
+            return int(line.indexOf(needle)) + offset;
+        };
+        // \* : the backslash hides, the asterisk shows, and nothing turns italic.
+        QVERIFY(isHidden(editor, 0, at(u"\\*not"_s)));
+        QVERIFY(!isHidden(editor, 0, at(u"\\*not"_s, 1)));
+        QVERIFY(!formatAt(editor, 0, at(u"not italic"_s)).fontItalic());
+        // \` : no code span.
+        QVERIFY(isHidden(editor, 0, at(u"\\`not"_s)));
+        QVERIFY(!isCode(editor, 0, at(u"not code"_s)));
+        // \\ : an escaped backslash shows once, and the * after it is a real marker.
+        QVERIFY(isHidden(editor, 0, at(u"\\\\*real"_s)));
+        QVERIFY(!isHidden(editor, 0, at(u"\\\\*real"_s, 1)));
+        QVERIFY(formatAt(editor, 0, at(u"real italic"_s)).fontItalic());
+        // Inside a code span a backslash is literal.
+        QVERIFY(isCode(editor, 0, at(u"a\\*b"_s, 1)));
+        QVERIFY(!isHidden(editor, 0, at(u"a\\*b"_s, 1)));
+        // An escape in link text doesn't stop the link.
+        QVERIFY(formatAt(editor, 0, at(u"x\\*y"_s)).fontUnderline());
+        QVERIFY(isHidden(editor, 0, at(u"x\\*y"_s, 1)));
+
+        // On the cursor's line the backslash shows, like other markers.
+        editor.setTextCursor(QTextCursor(editor.document()->firstBlock()));
+        settle();
+        QVERIFY(!isHidden(editor, 0, at(u"\\*not"_s)));
+        QCOMPARE(editor.document()->firstBlock().text(), line); // the file is unchanged
+    }
+
     void boldAcrossLines()
     {
         MarkdownEditor editor;

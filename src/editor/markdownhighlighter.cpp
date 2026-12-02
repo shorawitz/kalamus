@@ -34,7 +34,6 @@ const QRegularExpression kList(uR"(([ \t]*)([-*+]|\d{1,9}[.)])([ \t]+)(\[[ xX]\]
 const QRegularExpression kRefDefinition(uR"(^ {0,3}\[[^\]]+\]:[ \t])"_s);
 
 // Inline patterns. They run on a whole paragraph on a whole paragraph, so a span may cross a line break ([\s\S]).
-const QRegularExpression kCodeSpan(uR"((`+)([\s\S]+?)(?<!`)\1(?!`))"_s);
 const QRegularExpression kInlineDisplayMath(uR"((?<![\\$])\$\$(?=\S)([^$\n]+?)(?<=\S)\$\$)"_s);
 const QRegularExpression kInlineMath(uR"((?<![\\$])\$(?=\S)([^$\n]+?)(?<=\S)\$(?![\d$]))"_s);
 // Destinations may be <in angle brackets> (then they can contain spaces).
@@ -820,6 +819,15 @@ void MarkdownHighlighter::highlightParagraphLine(const QString &text, int offset
     keepOwn(styles.images, m_imageSpans);
 }
 
+namespace
+{
+/// The characters a backslash can escape (CommonMark 2.4).
+bool isAsciiPunctuation(QChar c)
+{
+    return c.unicode() < 128 && QStringView(u"!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~").contains(c);
+}
+} // namespace
+
 MarkdownHighlighter::InlineStyles MarkdownHighlighter::inlineStyles(const QString &text, int from, bool active) const
 {
     InlineStyles result;
@@ -856,14 +864,53 @@ MarkdownHighlighter::InlineStyles MarkdownHighlighter::inlineStyles(const QStrin
         }
     };
 
-    // Code spans and math first: nothing inside them is Markdown.
-    for (auto it = kCodeSpan.globalMatch(text, from); it.hasNext();) {
-        const auto m = it.next();
-        const int ticks = m.capturedLength(1);
-        syntax(m.capturedStart(0), ticks);
-        apply(m.capturedStart(2), m.capturedLength(2), m_code);
-        syntax(m.capturedEnd(2), ticks);
-        take(m.capturedStart(0), m.capturedLength(0));
+    // Code spans and backslash escapes first, in one pass from left to right, as CommonMark
+    // reads them: an escaped backtick can't open a code span, and inside a code span a
+    // backslash is just a backslash. Nothing inside a code span is Markdown, and an escaped
+    // character is never a marker.
+    const int n = text.size();
+    QList<int> escapes;
+    for (int i = from; i < n;) {
+        if (text.at(i) == u'\\' && i + 1 < n && isAsciiPunctuation(text.at(i + 1))) {
+            escapes.append(i); // the backslash hides like a marker; the character shows as itself
+            take(i, 2);
+            i += 2;
+            continue;
+        }
+        if (text.at(i) != u'`') {
+            ++i;
+            continue;
+        }
+        int ticks = 0;
+        while (i + ticks < n && text.at(i + ticks) == u'`') {
+            ++ticks;
+        }
+        // The span ends at the next run of exactly as many backticks.
+        int close = -1;
+        for (int j = i + ticks; j < n;) {
+            if (text.at(j) != u'`') {
+                ++j;
+                continue;
+            }
+            int run = 0;
+            while (j + run < n && text.at(j + run) == u'`') {
+                ++run;
+            }
+            if (run == ticks) {
+                close = j;
+                break;
+            }
+            j += run;
+        }
+        if (close < 0) {
+            i += ticks; // no closing run: the backticks are just text
+            continue;
+        }
+        syntax(i, ticks);
+        apply(i + ticks, close - i - ticks, m_code);
+        syntax(close, ticks);
+        take(i, close + ticks - i);
+        i = close + ticks;
     }
 
     // $$...$$ inside a paragraph renders in display style but stays in the line.
@@ -950,7 +997,8 @@ MarkdownHighlighter::InlineStyles MarkdownHighlighter::inlineStyles(const QStrin
 
     for (auto it = kLink.globalMatch(text, from); it.hasNext();) {
         const auto m = it.next();
-        if (!isFree(m.capturedStart(0), m.capturedLength(0))) {
+        // The brackets and the URL must be real markers; the link text may hold escapes or code.
+        if (!isFree(m.capturedStart(0), 1) || !isFree(m.capturedEnd(1), m.capturedEnd(0) - m.capturedEnd(1))) {
             continue;
         }
         syntax(m.capturedStart(0), 1); // [
@@ -994,6 +1042,10 @@ MarkdownHighlighter::InlineStyles MarkdownHighlighter::inlineStyles(const QStrin
             take(m.capturedStart(0), marker);
             take(m.capturedEnd(0) - marker, marker);
         }
+    }
+    // Last, so a link's colour around an escape doesn't show its backslash again.
+    for (int at : std::as_const(escapes)) {
+        syntax(at, 1);
     }
     return result;
 }
