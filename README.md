@@ -190,10 +190,36 @@ Kalamus is young, and help is very welcome, whether you write code or not:
   for what you change, and make sure `QT_QPA_PLATFORM=offscreen ctest --test-dir build`
   passes. Keep each pull request to one change, and follow the
   [KDE Human Interface Guidelines](https://develop.kde.org/hig/) for anything you see.
-- **Package it, translate it, write about it.** Packages for other distributions,
-  translations and screenshots of Kalamus in use are all contributions too.
+- **Translate it.** See [Translating](#translating) below.
+- **Package it, write about it.** Packages for other distributions and screenshots of
+  Kalamus in use are contributions too.
 
 By contributing you agree that your work is released under the GPL-3.0-or-later.
+
+### Translating
+
+Kalamus's menus, messages and settings can be translated into any language. The
+strings to translate are in [`po/kalamus.pot`](po/kalamus.pot); each translation is a
+file `po/<language>/kalamus.po`, using the language code (for example `de`, `pt_BR`).
+
+1. Start your language, or bring an existing translation up to date with the latest
+   strings (needs the `gettext` package):
+   ```bash
+   scripts/update-translations.sh de
+   ```
+2. Translate `po/de/kalamus.po` with a translation editor such as
+   [Lokalize](https://apps.kde.org/lokalize/), or any text editor. Keep `&` (it marks
+   the keyboard shortcut letter) and placeholders such as `%1` in your translation.
+3. Rebuild and install (see [Build](#build)), then try it with
+   `LANGUAGE=de kalamus`.
+4. Send `po/de/kalamus.po` as a pull request.
+
+If a pull request adds or changes text people see, run `scripts/update-translations.sh`
+in it too, so `po/kalamus.pot` stays current.
+
+Kalamus shows your language wherever it has a translation, and English elsewhere, so a
+partial translation is still welcome. The standard menus (File, Edit, Settings, Help)
+come translated from KDE already.
 
 ## Third-party code
 

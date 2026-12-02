@@ -37,6 +37,8 @@ pkg_check_modules(CMARK_GFM REQUIRED IMPORTED_TARGET libcmark-gfm)
 find_library(CMARK_GFM_EXTENSIONS_LIBRARY NAMES cmark-gfm-extensions REQUIRED)
 
 add_subdirectory(src)
+# Translations: po/<language>/kalamus.po (see scripts/update-translations.sh).
+ki18n_install(po)
 if(BUILD_TESTING)
     add_subdirectory(autotests)
 endif()
