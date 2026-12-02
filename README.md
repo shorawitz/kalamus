@@ -171,7 +171,6 @@ source:
 
 ## Roadmap
 
-- Publishing on Flathub
 - Focus and typewriter modes
 - Mermaid diagrams
 - Remote files through KIO
