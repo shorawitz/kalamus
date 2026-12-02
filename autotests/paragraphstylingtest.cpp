@@ -70,6 +70,31 @@ private:
     }
 
 private Q_SLOTS:
+    // Issue #16: a heading inside a block quote.
+    void headingsInQuotes()
+    {
+        MarkdownEditor editor;
+        editor.resize(900, 600);
+        editor.show();
+        load(editor, u"> ### Heading in a *quote*\n> text *after*\n\nPlain"_s);
+        const qreal plain = formatAt(editor, 3, 0).fontPointSize();
+        QVERIFY(formatAt(editor, 0, 6).fontPointSize() > plain); // "Heading" is larger
+        QVERIFY(isBold(editor, 0, 6));
+        QVERIFY(!isHidden(editor, 0, 0)); // the > stays
+        QVERIFY(isHidden(editor, 0, 2)); // the ### hides
+        QVERIFY(formatAt(editor, 0, 20).fontItalic()); // emphasis in the heading
+        QVERIFY(isHidden(editor, 0, 19));
+        // The quote text below is its own paragraph, styled as usual.
+        QCOMPARE(formatAt(editor, 1, 2).fontPointSize(), plain);
+        QVERIFY(formatAt(editor, 1, 8).fontItalic());
+        QVERIFY(isHidden(editor, 1, 7));
+
+        // On the cursor's line the ### shows.
+        editor.setTextCursor(QTextCursor(editor.document()->firstBlock()));
+        settle();
+        QVERIFY(!isHidden(editor, 0, 2));
+    }
+
     // Issue #13: HTML comments are dimmed source, with no Markdown inside.
     void htmlComments()
     {

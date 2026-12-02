@@ -95,6 +95,10 @@ LineInfo classify(const QTextBlock &block, bool styled, bool checkSetext = true)
             info.kind = LineInfo::Blank; // ">" alone separates paragraphs in a quote
             return info;
         }
+        if (kHeading.match(text.mid(info.contentStart)).hasMatch()) {
+            info.kind = LineInfo::Breaker; // a heading in the quote is never part of a paragraph
+            return info;
+        }
     }
     if (const auto m = kList.match(text, info.contentStart, QRegularExpression::NormalMatch, QRegularExpression::AnchorAtOffsetMatchOption);
         m.hasMatch()) {
@@ -753,6 +757,16 @@ void MarkdownHighlighter::highlightBlock(const QString &text)
     if (const auto m = kQuote.match(text); m.hasMatch()) {
         offset = m.capturedEnd(0);
         apply(0, offset, m_marker);
+        // A heading inside the quote ("> ## Title"): a heading, in the quote's colour.
+        if (const auto h = kHeading.match(text.mid(offset)); h.hasMatch()) {
+            const int level = h.capturedLength(1);
+            QTextCharFormat heading = m_heading[level - 1];
+            heading.setForeground(m_quote.foreground());
+            apply(offset, text.size() - offset, heading);
+            syntax(offset, h.capturedEnd(0));
+            highlightInline(text, offset + h.capturedEnd(0), formats, active);
+            return flush(formats);
+        }
         apply(offset, text.size() - offset, m_quote);
     }
 
