@@ -33,11 +33,11 @@
   <screenshots>
     <screenshot type="default">
       <caption>A document with headings, a task list, a table, a formula and code</caption>
-      <image>https://raw.githubusercontent.com/shorawitz/kalamus/v0.2.0/docs/screenshot.png</image>
+      <image>https://raw.githubusercontent.com/shorawitz/kalamus/v0.2.1/docs/screenshot.png</image>
     </screenshot>
     <screenshot>
       <caption>The same document in dark mode</caption>
-      <image>https://raw.githubusercontent.com/shorawitz/kalamus/v0.2.0/docs/screenshot-dark.png</image>
+      <image>https://raw.githubusercontent.com/shorawitz/kalamus/v0.2.1/docs/screenshot-dark.png</image>
     </screenshot>
   </screenshots>
   <categories>
@@ -49,6 +49,14 @@
   </provides>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.2.1" date="2026-12-02">
+      <description>
+        <ul>
+          <li>Formulas with \infty no longer fill the window with a giant 8</li>
+          <li>Kalamus can be built without network access from a JKQtPlotter source archive, for distribution packages</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.2.0" date="2026-12-02">
       <description>
         <p>New:</p>
