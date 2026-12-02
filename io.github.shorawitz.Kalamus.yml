@@ -61,6 +61,7 @@ modules:
       - type: git
         url: https://github.com/shorawitz/kalamus.git
         tag: v0.2.2
+        commit: 250069f4c4869e64876fb1729dcecb9e8d7c22f4
       # The commit pinned in 3rdparty/CMakeLists.txt.
       - type: file
         url: https://github.com/jkriege2/JKQtPlotter/archive/9e9f0af8b140192e3de7ff866a0013e7da5e1e93.tar.gz
