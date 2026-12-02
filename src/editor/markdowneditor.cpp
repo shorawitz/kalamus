@@ -61,7 +61,8 @@ bool insideVerbatimBlock(const QTextBlock &block)
 {
     const int state = block.previous().isValid() ? block.previous().userState() : -1;
     return state == MarkdownHighlighter::FencedBacktick || state == MarkdownHighlighter::FencedTilde
-        || state == MarkdownHighlighter::MathBlock || state == MarkdownHighlighter::FrontMatter;
+        || state == MarkdownHighlighter::MathBlock || state == MarkdownHighlighter::FrontMatter
+        || state == MarkdownHighlighter::HtmlComment;
 }
 } // namespace
 

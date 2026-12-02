@@ -5,6 +5,7 @@
 
 #include "markdowneditor.h"
 #include "markdownhighlighter.h"
+#include "outline.h"
 
 #include <QTest>
 #include <QTextBlock>
@@ -69,6 +70,53 @@ private:
     }
 
 private Q_SLOTS:
+    // Issue #13: HTML comments are dimmed source, with no Markdown inside.
+    void htmlComments()
+    {
+        MarkdownEditor editor;
+        editor.resize(900, 600);
+        editor.show();
+        load(editor, u"# Notes\n\n<!--\nDraft: **check** the dates\n# not a heading\n\n- not a list\n-->\n\nVisible **bold**. <!-- inline **note** --> More *text*.\n\n"
+                     "<!-- one line -->\nAfter it\n\n`<!-- code -->`\n\n```\n<!-- in a fence\n```"_s);
+        auto block = [&](int n) {
+            return editor.document()->findBlockByNumber(n);
+        };
+        // The block, blank line included, runs from <!-- to -->.
+        for (int n = 2; n <= 6; ++n) {
+            QCOMPARE(block(n).userState(), int(MarkdownHighlighter::HtmlComment));
+        }
+        QCOMPARE(block(7).userState(), int(MarkdownHighlighter::HtmlCommentEnd));
+        // Nothing inside is Markdown: no bold, no heading, and the markers stay as text.
+        QVERIFY(!isBold(editor, 3, 9)); // "check"
+        QVERIFY(!isHidden(editor, 3, 7)); // its **
+        QVERIFY(!isHidden(editor, 4, 0)); // the # of "not a heading"
+        QCOMPARE(formatAt(editor, 4, 4).fontPointSize(), formatAt(editor, 9, 0).fontPointSize());
+        const QColor text = editor.palette().color(QPalette::Text);
+        QVERIFY(formatAt(editor, 3, 0).foreground().color() != text); // dimmed
+        QCOMPARE(Outline::headings(editor.document()).size(), 1); // just "Notes"
+
+        // After it, Markdown works again; an inline comment is dimmed and plain inside.
+        const QString line = block(9).text();
+        QVERIFY(isBold(editor, 9, int(line.indexOf(u"bold"_s))));
+        QVERIFY(!isBold(editor, 9, int(line.indexOf(u"note"_s))));
+        QVERIFY(formatAt(editor, 9, int(line.indexOf(u"note"_s))).foreground().color() != text);
+        QVERIFY(formatAt(editor, 9, int(line.indexOf(u"text"_s))).fontItalic());
+
+        // A one-line comment ends on its own line.
+        QCOMPARE(block(11).userState(), int(MarkdownHighlighter::HtmlCommentEnd));
+        QCOMPARE(block(12).userState(), int(MarkdownHighlighter::Normal));
+        // In code, <!-- is just text.
+        QVERIFY(isCode(editor, 14, 2));
+        QCOMPARE(block(17).userState(), int(MarkdownHighlighter::FencedBacktick));
+
+        // Enter on a list-like line inside a comment doesn't start a list item.
+        QTextCursor cursor(block(6));
+        cursor.movePosition(QTextCursor::EndOfBlock);
+        editor.setTextCursor(cursor);
+        QTest::keyClick(&editor, Qt::Key_Return);
+        QCOMPARE(editor.textCursor().block().text(), QString());
+    }
+
     // Issue #12: ***bold italic*** and its mixed nestings.
     void boldItalic_data()
     {

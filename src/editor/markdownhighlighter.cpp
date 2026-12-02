@@ -43,6 +43,7 @@ const QRegularExpression kLinkedImage(uR"(\[!\[([^\]\n]*)\]\((<[^>\n]*>|[^)\s]*)
 const QRegularExpression kLink(uR"((?<!!)\[([^\]]+)\]\(([^)\s]*)(?:[ \t]+"[^"]*")?\))"_s);
 const QRegularExpression kAutoLink(uR"(<(https?://[^>\s]+)>|\bhttps?://[^\s<>()]+[^\s<>().,;:!?'")\]])"_s);
 // Bold and strike stop at the next same marker, so an unclosed ** cannot swallow the next pair.
+const QRegularExpression kCommentStart(uR"(^ {0,3}<!--)"_s);
 const QRegularExpression kBoldItalic(uR"((?<![*_])(\*\*\*|___)(?=\S)((?:(?!\1)[\s\S])+?)(?<=\S)\1(?![*_]))"_s);
 const QRegularExpression kBold(uR"((\*\*|__)(?=\S)((?:(?!\1)[\s\S])+?)(?<=\S)\1)"_s);
 const QRegularExpression kItalic(uR"((?<![*\w])(\*|_)(?=[^\s*_])([\s\S]+?)(?<=[^\s*_])\1(?![*\w]))"_s);
@@ -79,7 +80,7 @@ LineInfo classify(const QTextBlock &block, bool styled, bool checkSetext = true)
         info.kind = LineInfo::Blank;
         return info;
     }
-    if ((styled && block.userState() > 0) || (block.blockNumber() == 0 && text == u"---"_s) || MarkdownFence::opening(text)
+    if ((styled && block.userState() > 0) || (block.blockNumber() == 0 && text == u"---"_s) || MarkdownFence::opening(text) || kCommentStart.match(text).hasMatch()
         || text.trimmed().startsWith(u"$$"_s) || kHeading.match(text).hasMatch() || kRule.match(text).hasMatch()
         || kRefDefinition.match(text).hasMatch() || kSetextUnderline.match(text).hasMatch()
         || (!styled && checkSetext && MarkdownHighlighter::setextLevel(block) > 0)
@@ -306,6 +307,10 @@ void MarkdownHighlighter::refreshStyles()
     m_codeBlock.setFontFamilies({fixed.family()});
     CodeHighlighter::instance().setDarkTheme(pal.color(QPalette::Base).lightness() < 128);
 
+    // HTML comments stay visible as dimmed source, as in Typora; they never reach an export.
+    m_comment = QTextCharFormat();
+    m_comment.setForeground(dim);
+
     m_fence = QTextCharFormat();
     m_fence.setFontFamilies({fixed.family()});
     m_fence.setForeground(dim);
@@ -378,7 +383,7 @@ bool MarkdownHighlighter::isSetextCandidate(const QString &text)
 {
     // Plain paragraph text: not blank, not a list item or quote (those take the underline as their own).
     return !text.trimmed().isEmpty() && !kQuote.match(text).hasMatch() && !kList.match(text, 0, QRegularExpression::NormalMatch, QRegularExpression::AnchorAtOffsetMatchOption).hasMatch() && !kHeading.match(text).hasMatch()
-        && !MarkdownFence::opening(text) && !kRule.match(text).hasMatch() && !kSetextUnderline.match(text).hasMatch();
+        && !MarkdownFence::opening(text) && !kCommentStart.match(text).hasMatch() && !kRule.match(text).hasMatch() && !kSetextUnderline.match(text).hasMatch();
 }
 
 int MarkdownHighlighter::setextLevel(const QTextBlock &block)
@@ -591,6 +596,16 @@ void MarkdownHighlighter::highlightBlock(const QString &text)
         const auto *data = dynamic_cast<BlockRenderData *>(opening.userData());
         const bool rendered = !active && data && !data->math.isEmpty() && data->math.first().display;
         apply(0, text.size(), rendered ? m_hidden : m_math);
+        return flush(formats);
+    }
+
+    // An HTML comment block (CommonMark's HTML block type 2): from a line starting with <!--
+    // to the line holding -->, blank lines included. Shown as dimmed source; nothing in it
+    // is Markdown, so it holds no headings, lists or emphasis.
+    if (prev == HtmlComment || kCommentStart.match(text).hasMatch()) {
+        const int searchFrom = prev == HtmlComment ? 0 : int(text.indexOf(u"<!--"_s)) + 2; // <!--> ends at once
+        setCurrentBlockState(text.indexOf(u"-->"_s, searchFrom) >= 0 ? HtmlCommentEnd : HtmlComment);
+        apply(0, text.size(), m_comment);
         return flush(formats);
     }
 
@@ -877,6 +892,23 @@ MarkdownHighlighter::InlineStyles MarkdownHighlighter::inlineStyles(const QStrin
             take(i, 2);
             i += 2;
             continue;
+        }
+        if (text.at(i) == u'<' && QStringView(text).mid(i).startsWith(u"<!--")) {
+            // An inline HTML comment: <!-->, <!---> or <!-- ... -->. Dimmed, never Markdown.
+            int end = -1;
+            if (QStringView(text).mid(i).startsWith(u"<!-->")) {
+                end = i + 5;
+            } else if (QStringView(text).mid(i).startsWith(u"<!--->")) {
+                end = i + 6;
+            } else if (const int close = int(text.indexOf(u"-->"_s, i + 4)); close >= 0) {
+                end = close + 3;
+            }
+            if (end > 0) {
+                apply(i, end - i, m_comment);
+                take(i, end - i);
+                i = end;
+                continue;
+            }
         }
         if (text.at(i) != u'`') {
             ++i;

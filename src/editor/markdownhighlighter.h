@@ -77,6 +77,8 @@ public:
         SetextHeading1 = 10, ///< heading text with === below
         SetextHeading2 = 11, ///< heading text with --- below
         SetextUnderline = 12, ///< the === or --- line
+        HtmlComment = 13, ///< a line of an <!-- comment block that hasn't ended yet
+        HtmlCommentEnd = 14, ///< the line that ends a comment block (or holds a whole one)
     };
 
     static bool isTableState(int state)
@@ -214,6 +216,7 @@ private:
     QTextCharFormat m_code;
     QTextCharFormat m_codeBlock;
     QTextCharFormat m_fence;
+    QTextCharFormat m_comment;
     QTextCharFormat m_link;
     QTextCharFormat m_image;
     QTextCharFormat m_imageError;
