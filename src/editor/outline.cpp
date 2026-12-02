@@ -14,8 +14,8 @@ namespace
 {
 const QRegularExpression kHeading(uR"(^ {0,3}(#{1,6})(?:[ \t]+(.*?))?[ \t]*$)"_s);
 const QRegularExpression kClosingHashes(uR"((?:^|[ \t]+)#+[ \t]*$)"_s);
-const QRegularExpression kImage(uR"(!\[([^\]]*)\]\([^)]*\))"_s);
-const QRegularExpression kLink(uR"(\[([^\]]+)\]\([^)]*\))"_s);
+const QRegularExpression kImage(uR"(!\[([^\]]*)\]\((?:[^()]|\([^()]*\))*\))"_s);
+const QRegularExpression kLink(uR"(\[([^\]]+)\]\((?:[^()]|\([^()]*\))*\))"_s);
 const QRegularExpression kStrong(uR"((\*\*|__)(?=\S)(.+?)(?<=\S)\1)"_s);
 const QRegularExpression kEmphasis(uR"((?<![*\w])([*_])(?=[^\s*_])(.+?)(?<=[^\s*_])\1(?![*\w]))"_s);
 const QRegularExpression kStrike(uR"(~~(?=\S)(.+?)(?<=\S)~~)"_s);

@@ -37,11 +37,17 @@ const QRegularExpression kRefDefinition(uR"(^ {0,3}\[[^\]]+\]:[ \t])"_s);
 const QRegularExpression kInlineDisplayMath(uR"((?<![\\$])\$\$(?=\S)([^$\n]+?)(?<=\S)\$\$)"_s);
 const QRegularExpression kInlineMath(uR"((?<![\\$])\$(?=\S)([^$\n]+?)(?<=\S)\$(?![\d$]))"_s);
 // Destinations may be <in angle brackets> (then they can contain spaces).
-const QRegularExpression kImage(uR"(!\[([^\]\n]*)\]\((<[^>\n]*>|[^)\s]*)(?:[ \t]+"[^"]*")?\))"_s);
+// A link destination may hold balanced parentheses, e.g. https://en.wikipedia.org/wiki/C_(language).
+#define KALAMUS_DESTINATION R"((?:[^()\s]|\((?:[^()\s]|\([^()\s]*\))*\))*)"
+const QRegularExpression kImage(uR"(!\[([^\]\n]*)\]\((<[^>\n]*>|)" KALAMUS_DESTINATION R"()(?:[ \t]+"[^"]*")?\))"_s);
 // [![alt](image)](link), as in README badges.
-const QRegularExpression kLinkedImage(uR"(\[!\[([^\]\n]*)\]\((<[^>\n]*>|[^)\s]*)(?:[ \t]+"[^"]*")?\)\]\(([^)\s]*)(?:[ \t]+"[^"]*")?\))"_s);
-const QRegularExpression kLink(uR"((?<!!)\[([^\]]+)\]\(([^)\s]*)(?:[ \t]+"[^"]*")?\))"_s);
-const QRegularExpression kAutoLink(uR"(<(https?://[^>\s]+)>|\bhttps?://[^\s<>()]+[^\s<>().,;:!?'")\]])"_s);
+const QRegularExpression kLinkedImage(uR"(\[!\[([^\]\n]*)\]\((<[^>\n]*>|)" KALAMUS_DESTINATION R"()(?:[ \t]+"[^"]*")?\)\]\(()" KALAMUS_DESTINATION R"()(?:[ \t]+"[^"]*")?\))"_s);
+const QRegularExpression kLink(uR"((?<!!)\[([^\]]+)\]\(()" KALAMUS_DESTINATION R"()(?:[ \t]+"[^"]*")?\))"_s);
+#undef KALAMUS_DESTINATION
+// <scheme:...> and <name@example.com> (CommonMark 6.5), and bare web addresses.
+const QRegularExpression kAngleAutoLink(
+    uR"(<([A-Za-z][A-Za-z0-9+.\-]{1,31}:[^<>\s]*|[A-Za-z0-9.!#$%&'*+/=?^_`{|}~\-]+@[A-Za-z0-9](?:[A-Za-z0-9\-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9\-]{0,61}[A-Za-z0-9])?)*)>)"_s);
+const QRegularExpression kBareLink(uR"(\bhttps?://[^\s<>()]+[^\s<>().,;:!?'")\]])"_s);
 // Bold and strike stop at the next same marker, so an unclosed ** cannot swallow the next pair.
 const QRegularExpression kCommentStart(uR"(^ {0,3}<!--)"_s);
 const QRegularExpression kBoldItalic(uR"((?<![*_])(\*\*\*|___)(?=\S)((?:(?!\1)[\s\S])+?)(?<=\S)\1(?![*_]))"_s);
@@ -1055,7 +1061,17 @@ MarkdownHighlighter::InlineStyles MarkdownHighlighter::inlineStyles(const QStrin
         take(m.capturedEnd(1), m.capturedEnd(0) - m.capturedEnd(1));
     }
 
-    for (auto it = kAutoLink.globalMatch(text, from); it.hasNext();) {
+    for (auto it = kAngleAutoLink.globalMatch(text, from); it.hasNext();) {
+        const auto m = it.next();
+        if (!isFree(m.capturedStart(0), m.capturedLength(0))) {
+            continue;
+        }
+        syntax(m.capturedStart(0), 1); // <
+        apply(m.capturedStart(1), m.capturedLength(1), m_link);
+        syntax(m.capturedEnd(1), 1); // >
+        take(m.capturedStart(0), m.capturedLength(0));
+    }
+    for (auto it = kBareLink.globalMatch(text, from); it.hasNext();) {
         const auto m = it.next();
         if (!isFree(m.capturedStart(0), m.capturedLength(0))) {
             continue;

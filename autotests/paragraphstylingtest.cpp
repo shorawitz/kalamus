@@ -70,6 +70,43 @@ private:
     }
 
 private Q_SLOTS:
+    // Issue #17: parentheses in URLs, autolinks and email autolinks.
+    void links()
+    {
+        MarkdownEditor editor;
+        editor.resize(900, 600);
+        editor.show();
+        const QString line = u"[the page](https://example.com/a_(b)c) end <https://example.com> <someone@example.com> <mailto:a@b.org> https://kde.org <not a link>"_s;
+        load(editor, line);
+        auto at = [&](const QString &needle, int offset = 0) {
+            return int(line.indexOf(needle)) + offset;
+        };
+        auto underlined = [&](int column) {
+            return formatAt(editor, 0, column).fontUnderline();
+        };
+        // The whole (…(b)c) destination is the link's: hidden, with nothing left over.
+        QVERIFY(underlined(at(u"page"_s))); // (a word the spell checker knows: its underline would replace the link's)
+        QVERIFY(isHidden(editor, 0, at(u"c) end"_s)));
+        QVERIFY(isHidden(editor, 0, at(u"c) end"_s, 1)));
+        QVERIFY(!underlined(at(u" end"_s, 1)));
+        // <url>, <email> and <mailto:…>: brackets hidden, the inside a link.
+        for (const QString &link : {u"<https://example.com>"_s, u"<someone@example.com>"_s, u"<mailto:a@b.org>"_s}) {
+            const int start = at(link);
+            QVERIFY2(isHidden(editor, 0, start), qPrintable(link));
+            QVERIFY2(underlined(start + 1), qPrintable(link));
+            QVERIFY2(isHidden(editor, 0, start + int(link.size()) - 1), qPrintable(link));
+        }
+        QVERIFY(underlined(at(u"https://kde.org"_s))); // a bare address
+        // Angle brackets around anything else are just text.
+        QVERIFY(!isHidden(editor, 0, at(u"<not"_s)));
+        QVERIFY(!underlined(at(u"not a link"_s)));
+
+        // On the cursor's line the brackets show.
+        editor.setTextCursor(QTextCursor(editor.document()->firstBlock()));
+        settle();
+        QVERIFY(!isHidden(editor, 0, at(u"<someone"_s)));
+    }
+
     // Issue #16: a heading inside a block quote.
     void headingsInQuotes()
     {
