@@ -90,6 +90,39 @@ int quoteDepth(const QString &line)
     return int(QStringView(line).left(MarkdownTable::quotePrefixLength(line)).count(u'>'));
 }
 
+int leadingSpaces(QStringView text)
+{
+    int n = 0;
+    while (n < text.size() && text.at(n) == u' ') {
+        ++n;
+    }
+    return n;
+}
+
+/// For a line indented @p indent spaces (after any quote markers): the column where the text
+/// of a list item above starts, if the line can belong to that item (at most 3 spaces past
+/// it, as a code fence in a nested item is), else -1.
+int listContentColumn(const QTextBlock &block, int indent)
+{
+    int checked = 0;
+    for (QTextBlock b = block.previous(); b.isValid() && checked < 200; b = b.previous(), ++checked) {
+        const QString text = tableText(b.text());
+        if (text.trimmed().isEmpty()) {
+            continue;
+        }
+        if (const auto m = kList.match(text, 0, QRegularExpression::NormalMatch, QRegularExpression::AnchorAtOffsetMatchOption); m.hasMatch()) {
+            const int column = int(m.capturedEnd(3)); // after the marker and its spaces
+            if (indent >= column && indent - column <= 3) {
+                return column;
+            }
+        }
+        if (leadingSpaces(text) == 0 && !kList.match(text, 0, QRegularExpression::NormalMatch, QRegularExpression::AnchorAtOffsetMatchOption).hasMatch()) {
+            return -1; // an unindented line that isn't an item: no list above
+        }
+    }
+    return -1;
+}
+
 LineInfo classify(const QTextBlock &block, bool styled, bool checkSetext = true)
 {
     const QString text = block.text();
@@ -98,7 +131,7 @@ LineInfo classify(const QTextBlock &block, bool styled, bool checkSetext = true)
         info.kind = LineInfo::Blank;
         return info;
     }
-    if ((styled && block.userState() > 0) || (block.blockNumber() == 0 && text == u"---"_s) || MarkdownFence::opening(text) || kCommentStart.match(text).hasMatch()
+    if ((styled && block.userState() > 0) || (block.blockNumber() == 0 && text == u"---"_s) || MarkdownFence::opening(text) || MarkdownFence::opening(tableText(text).trimmed()) || kCommentStart.match(text).hasMatch()
         || text.trimmed().startsWith(u"$$"_s) || kHeading.match(text).hasMatch() || kRule.match(text).hasMatch()
         || kRefDefinition.match(text).hasMatch() || kSetextUnderline.match(text).hasMatch()
         || (!styled && checkSetext && MarkdownHighlighter::setextLevel(block) > 0)
@@ -509,7 +542,7 @@ void MarkdownHighlighter::followFenceLength()
     // A longer or shorter opening fence moves where the block ends, but the lines in between
     // keep their state, so QSyntaxHighlighter wouldn't re-check them: pass it down by hand.
     const auto *before = dynamic_cast<BlockRenderData *>(currentBlock().userData());
-    if (before && before->fenceLength != m_fenceLength) {
+    if (before && (before->fenceLength != m_fenceLength || before->fenceQuote != m_fenceQuote || before->fenceIndent != m_fenceIndent)) {
         scheduleRehighlight(currentBlock().next());
     }
 }
@@ -554,6 +587,9 @@ void MarkdownHighlighter::highlightBlock(const QString &text)
     m_codeLanguage.clear();
     m_codeState = {};
     m_fenceLength = 0;
+    m_fenceQuote = 0;
+    m_fenceIndent = 0;
+    m_fenceOffset = 0;
 
     // YAML front matter at the very top of the file.
     if (currentBlock().blockNumber() == 0 && text == u"---"_s) {
@@ -570,30 +606,40 @@ void MarkdownHighlighter::highlightBlock(const QString &text)
     }
 
     // Inside a fenced code block.
-    if (prev == FencedBacktick || prev == FencedTilde) {
+    const auto *above = dynamic_cast<BlockRenderData *>(currentBlock().previous().userData());
+    const int fenceQuote = above ? above->fenceQuote : 0;
+    // A code block in a quote ends with the quote, like CommonMark's containers.
+    if ((prev == FencedBacktick || prev == FencedTilde) && quoteDepth(text) >= fenceQuote) {
         // Only a fence of the same marker, at least as long as the opening one, closes the
-        // block: a ```` block can hold a ``` one. The length travels down from the opening line.
-        const auto *above = dynamic_cast<BlockRenderData *>(currentBlock().previous().userData());
+        // block: a ```` block can hold a ``` one. The length travels down from the opening line,
+        // with the quote and list indentation its lines sit behind.
         const QChar fenceChar = prev == FencedBacktick ? u'`' : u'~';
         const int fenceLength = above && above->fenceLength > 0 ? above->fenceLength : 3;
-        if (MarkdownFence::closes(text, fenceChar, fenceLength)) {
-            apply(0, text.size(), active ? m_fence : m_hidden);
+        const int fenceIndent = above ? above->fenceIndent : 0;
+        const int quote = fenceQuote > 0 ? MarkdownTable::quotePrefixLength(text) : 0;
+        const int indent = qMin(fenceIndent, leadingSpaces(QStringView(text).mid(quote)));
+        if (MarkdownFence::closes(text.mid(quote + indent), fenceChar, fenceLength)) {
+            apply(0, quote, m_marker);
+            apply(quote, text.size() - quote, active ? m_fence : m_hidden);
             return flush(formats);
         }
         setCurrentBlockState(prev);
         m_fenceLength = fenceLength;
+        m_fenceQuote = fenceQuote;
+        m_fenceIndent = fenceIndent;
         followFenceLength();
-        apply(0, text.size(), m_codeBlock);
+        apply(0, quote, m_marker);
+        apply(quote, text.size() - quote, m_codeBlock);
 
         // Syntax colours, carrying the highlighter's state from line to line.
         if (above && !above->codeLanguage.isEmpty()) {
             const auto definition = CodeHighlighter::instance().definitionFor(above->codeLanguage);
             if (definition.isValid()) {
                 QList<CodeHighlighter::Span> spans;
-                m_codeState = CodeHighlighter::instance().highlight(text, above->codeState, definition, &spans);
+                m_codeState = CodeHighlighter::instance().highlight(text.mid(quote), above->codeState, definition, &spans);
                 m_codeLanguage = above->codeLanguage;
                 for (const auto &span : std::as_const(spans)) {
-                    apply(span.start, span.length, span.format);
+                    apply(quote + span.start, span.length, span.format);
                 }
                 // A change here (e.g. an unclosed comment) can change every line below, but
                 // QSyntaxHighlighter only moves on when the block's int state changes.
@@ -644,15 +690,31 @@ void MarkdownHighlighter::highlightBlock(const QString &text)
         scheduleRehighlight(previous);
     }
 
-    if (const auto fence = MarkdownFence::opening(text)) {
+    // A fence may sit in a quote ("> ```") or in a nested list item, indented to the item's
+    // text: it's read from there.
+    const int fenceQuoteLength = MarkdownTable::quotePrefixLength(text);
+    int fenceIndent = 0;
+    if (const int lead = leadingSpaces(QStringView(text).mid(fenceQuoteLength)); lead >= 4) {
+        fenceIndent = qMax(0, listContentColumn(currentBlock(), lead));
+    }
+    if (const auto fence = MarkdownFence::opening(text.mid(fenceQuoteLength + fenceIndent))) {
+        const int base = fenceQuoteLength + fenceIndent;
         setCurrentBlockState(fence->marker == u'`' ? FencedBacktick : FencedTilde);
         m_fenceLength = fence->length;
+        m_fenceQuote = quoteDepth(text);
+        m_fenceIndent = fenceIndent;
+        if (base > 0) {
+            m_fenceOffset = base + leadingSpaces(QStringView(text).mid(base));
+        }
         followFenceLength();
         // ```lang: the lines below are coloured as that language.
-        m_codeLanguage = text.mid(fence->end).trimmed().section(u' ', 0, 0);
-        apply(0, text.size(), m_fence);
+        m_codeLanguage = text.mid(base + fence->end).trimmed().section(u' ', 0, 0);
+        apply(0, fenceQuoteLength, m_marker);
+        apply(fenceQuoteLength, text.size() - fenceQuoteLength, m_fence);
         if (!active) {
-            apply(0, fence->end, m_hidden); // only the language name stays, dimmed
+            // Only the language name stays, dimmed; a list item's indent stays too.
+            const int hideFrom = base > 0 ? m_fenceOffset : 0;
+            apply(hideFrom, base + fence->end - hideFrom, m_hidden);
         }
         if (m_codeLanguage.isEmpty()) {
             // No language named: a script's "#!" line can tell us.
@@ -1396,6 +1458,9 @@ void MarkdownHighlighter::flush(const FormatList &formats)
     data->codeLanguage = m_codeLanguage;
     data->codeState = m_codeState;
     data->fenceLength = m_fenceLength;
+    data->fenceQuote = m_fenceQuote;
+    data->fenceIndent = m_fenceIndent;
+    data->fenceOffset = m_fenceOffset;
     data->paragraphKey = key;
     setCurrentBlockUserData(data);
 

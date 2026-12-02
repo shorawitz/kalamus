@@ -32,10 +32,10 @@ private Q_SLOTS:
         QTest::addColumn<QList<int>>("codeLines");
         QTest::addColumn<QList<int>>("proseLines");
         // A ```` block holding a ``` block (257-261); the sections after it are prose.
-        QTest::newRow("ejemplo-markdown-completo") << u"ejemplo-markdown-completo.md"_s << QList<int>{257, 258, 259, 260, 371, 372} << QList<int>{261, 265, 269, 300, 373, 375};
+        QTest::newRow("ejemplo-markdown-completo") << u"ejemplo-markdown-completo.md"_s << QList<int>{257, 258, 259, 260, 371, 372, 93, 94, 142, 143, 502, 503} << QList<int>{261, 265, 269, 300, 373, 375, 95, 96, 144, 508};
         // ```inline ``code``...``` is a code span (84); the real blocks below still work.
-        QTest::newRow("velotype-test") << u"velotype-test.md"_s << QList<int>{160, 161, 207, 208, 216, 217}
-                                       << QList<int>{84, 86, 104, 136, 214, 220};
+        QTest::newRow("velotype-test") << u"velotype-test.md"_s << QList<int>{160, 161, 207, 208, 216, 217, 195, 196, 534, 535, 561, 562, 688, 689}
+                                       << QList<int>{84, 86, 104, 136, 214, 220, 199, 536, 563, 565, 690};
     }
 
     void opens()

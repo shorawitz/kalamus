@@ -39,6 +39,44 @@ private:
     }
 
 private Q_SLOTS:
+    // Issue #15: code blocks inside block quotes and nested list items.
+    void codeInQuotesAndLists()
+    {
+        MarkdownEditor editor;
+        editor.resize(900, 600);
+        editor.show();
+        editor.loadMarkdown(u"> ```python\n> s = \"hi\"\n> ```\n>\n> After\n\n> ```\n> code\nPlain\n\n"
+                            "- a\n  1. b\n     ```bash\n     echo hi\n     ```\n  2. c\n\nPara\n\n     ```\n     x\n\nEnd"_s);
+        editor.moveCursor(QTextCursor::End);
+        settle();
+        auto fenced = [&](int n) {
+            const int state = editor.document()->findBlockByNumber(n).userState();
+            return state == MarkdownHighlighter::FencedBacktick || state == MarkdownHighlighter::FencedTilde;
+        };
+        const QColor text = editor.palette().color(QPalette::Text);
+        // In a quote: coloured, the > kept, closed by "> ```"; the quote's text after is prose.
+        QVERIFY(fenced(0));
+        QVERIFY(fenced(1));
+        QVERIFY(!fenced(2));
+        QVERIFY(!fenced(4));
+        const QColor string = colorAt(editor, 1, 7); // "hi"
+        QVERIFY2(string.isValid() && string != text, qPrintable(string.name()));
+        QVERIFY(colorAt(editor, 1, 0).alpha() > 0); // the > shows
+        // A quote that ends takes its code block with it.
+        QVERIFY(fenced(7));
+        QVERIFY(!fenced(8)); // "Plain"
+        // Two list levels deep, indented to the item's text.
+        QVERIFY(fenced(12));
+        QVERIFY(fenced(13));
+        QVERIFY(!fenced(14));
+        QVERIFY(!fenced(15)); // "2. c"
+        const QColor echo = colorAt(editor, 13, 5);
+        QVERIFY2(echo.isValid() && echo != text, qPrintable(echo.name()));
+        // Indented that far with no list above, it's not a fence.
+        QVERIFY(!fenced(19));
+        QVERIFY(!fenced(20));
+    }
+
     // Issue #9: fences follow CommonMark (https://spec.commonmark.org/0.31.2/#fenced-code-blocks).
     void fencesFollowCommonMark()
     {

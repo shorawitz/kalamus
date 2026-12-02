@@ -116,7 +116,12 @@ void MarkdownEditor::paintCodeBackgrounds(QPainter &painter) const
         }
         const qreal end = last.next().isValid() ? layout->blockBoundingRect(last.next()).translated(offset).top()
                                                 : layout->blockBoundingRect(last).translated(offset).bottom();
-        painter.drawRoundedRect(QRectF(left, top - 4, width, end - top + 4), 6, 6);
+        // In a quote or a list item the background starts where the fence does.
+        qreal from = left;
+        if (const auto *data = dynamic_cast<const BlockRenderData *>(block.userData()); data && data->fenceOffset > 0 && block.layout()->lineCount() > 0) {
+            from = qMax(left, layout->blockBoundingRect(block).translated(offset).left() + block.layout()->lineAt(0).cursorToX(data->fenceOffset) - 8);
+        }
+        painter.drawRoundedRect(QRectF(from, top - 4, left + width - from, end - top + 4), 6, 6);
         block = last.next();
     }
 }

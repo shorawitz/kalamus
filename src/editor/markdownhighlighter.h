@@ -44,6 +44,9 @@ public:
     QString codeLanguage; ///< set on a fenced code block's lines ("" outside; " " if unnamed)
     KSyntaxHighlighting::State codeState; ///< syntax state at the end of this line
     int fenceLength = 0; ///< in a fenced code block: how long its opening fence is
+    int fenceQuote = 0; ///< ...how deep in block quotes it is
+    int fenceIndent = 0; ///< ...how far its list item indents its lines
+    int fenceOffset = 0; ///< on a quoted or listed opening line: where the fence starts
     size_t paragraphKey = 0; ///< what the line's paragraph neighbours depend on (see flush())
 };
 
@@ -183,6 +186,9 @@ private:
     QString m_codeLanguage;
     KSyntaxHighlighting::State m_codeState;
     int m_fenceLength = 0;
+    int m_fenceQuote = 0;
+    int m_fenceIndent = 0;
+    int m_fenceOffset = 0;
     TableLayout *m_tableLayout = nullptr;
     ImageCache *m_imageCache = nullptr;
     SpellChecker *m_spellChecker = nullptr;
