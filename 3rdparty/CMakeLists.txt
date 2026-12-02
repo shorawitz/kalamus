@@ -9,13 +9,26 @@
 # The bundled XITS fonts are under the SIL Open Font License 1.1.
 
 include(FetchContent)
+set(KALAMUS_JKQTPLOTTER_COMMIT 9e9f0af8b140192e3de7ff866a0013e7da5e1e93) # master, 2026-10-23
+# Offline builds (distribution packages, Flatpak) pass a source archive of that commit,
+# e.g. https://github.com/jkriege2/JKQtPlotter/archive/<commit>.tar.gz
+set(KALAMUS_JKQTPLOTTER_ARCHIVE "" CACHE FILEPATH
+    "JKQtPlotter source archive at commit ${KALAMUS_JKQTPLOTTER_COMMIT}, for building without network access; empty downloads it")
+if(KALAMUS_JKQTPLOTTER_ARCHIVE)
+    set(_jk_source URL ${KALAMUS_JKQTPLOTTER_ARCHIVE})
+else()
+    set(_jk_source GIT_REPOSITORY https://github.com/jkriege2/JKQtPlotter.git GIT_TAG ${KALAMUS_JKQTPLOTTER_COMMIT})
+endif()
+set(_jk_patch ${CMAKE_CURRENT_SOURCE_DIR}/jkqtmathtext-kalamus.patch)
 FetchContent_Declare(jkqtplotter
-    GIT_REPOSITORY https://github.com/jkriege2/JKQtPlotter.git
-    GIT_TAG 9e9f0af8b140192e3de7ff866a0013e7da5e1e93 # master, 2026-10-23
-    SOURCE_SUBDIR do-not-add # download only
+    ${_jk_source}
+    # Download only: JKQtPlotter's own CMake would build and install its libraries and
+    # headers next to Kalamus. We compile the parts we need below.
+    SOURCE_SUBDIR do-not-add
     # Our fixes (see the patch file): display-style sizes, big operators, unary signs.
-    # Applied once; skipped when already applied, so re-configuring is safe.
-    PATCH_COMMAND sh -c "git apply --reverse --check '${CMAKE_CURRENT_SOURCE_DIR}/jkqtmathtext-kalamus.patch' 2>/dev/null || git apply '${CMAKE_CURRENT_SOURCE_DIR}/jkqtmathtext-kalamus.patch'"
+    # Applied once; skipped when already applied, so re-configuring is safe. `patch`, not
+    # `git apply`, which does nothing in an unpacked archive inside another git checkout.
+    PATCH_COMMAND sh -c "patch -p1 -R -s -f --dry-run < '${_jk_patch}' >/dev/null 2>&1 || patch -p1 -s -N < '${_jk_patch}'"
     UPDATE_DISCONNECTED TRUE
 )
 FetchContent_MakeAvailable(jkqtplotter)

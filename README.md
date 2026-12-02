@@ -86,7 +86,14 @@ cmake --install build
 ```
 
 The first configure downloads JKQtPlotter (pinned commit, see `3rdparty/CMakeLists.txt`);
-only its LaTeX math renderer is compiled in.
+only its LaTeX math renderer is compiled in, and none of JKQtPlotter is installed.
+
+To build without network access (distribution packages, Flatpak), download the source
+archive of that commit and pass it in:
+
+```bash
+cmake -B build -DKALAMUS_JKQTPLOTTER_ARCHIVE=/path/to/JKQtPlotter-<commit>.tar.gz
+```
 
 ## Shortcuts
 
