@@ -5,6 +5,8 @@ Typora, but free software (GPL-3.0-or-later) and built natively with Qt 6 and KD
 
 Named after the *calamus*, the reed pen scribes wrote with.
 
+![Typing a note in Kalamus: the Markdown formats itself as you write, and its markers hide when you leave the line](docs/typing.gif)
+
 ![Kalamus editing a document with headings, a task list, a table, a formula and Python code](docs/screenshot.png)
 
 <details>
