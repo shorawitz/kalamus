@@ -33,11 +33,11 @@
   <screenshots>
     <screenshot type="default">
       <caption>A document with headings, a task list, a table, a formula and code</caption>
-      <image>https://raw.githubusercontent.com/shorawitz/kalamus/v0.2.2/docs/screenshot.png</image>
+      <image>https://raw.githubusercontent.com/shorawitz/kalamus/v0.2.3/docs/screenshot.png</image>
     </screenshot>
     <screenshot>
       <caption>The same document in dark mode</caption>
-      <image>https://raw.githubusercontent.com/shorawitz/kalamus/v0.2.2/docs/screenshot-dark.png</image>
+      <image>https://raw.githubusercontent.com/shorawitz/kalamus/v0.2.3/docs/screenshot-dark.png</image>
     </screenshot>
   </screenshots>
   <categories>
@@ -54,6 +54,21 @@
   </branding>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.2.3" date="2026-12-02">
+      <description>
+        <p>Rendering now follows CommonMark and GitHub's Markdown more closely:</p>
+        <ul>
+          <li>Code blocks end where they should: a longer fence can hold a shorter one</li>
+          <li>Code blocks inside quotes and nested lists are coloured</li>
+          <li>Tables inside quotes are drawn as grids and can be edited</li>
+          <li>Text after a line break in a table cell is no longer hidden</li>
+          <li>Backslash escapes work, and ***bold italic*** has no stray asterisks</li>
+          <li>HTML comments are shown dimmed, with no formatting inside</li>
+          <li>Headings inside quotes, links with parentheses, autolinks and email links display correctly</li>
+        </ul>
+        <p>Kalamus can now be translated (see the README).</p>
+      </description>
+    </release>
     <release version="0.2.2" date="2026-12-02">
       <description>
         <ul>

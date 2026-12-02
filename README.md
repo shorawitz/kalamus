@@ -75,8 +75,9 @@ Named after the *calamus*, the reed pen scribes wrote with.
 
 ## Install
 
-**Flatpak:** download `kalamus-<version>-x86_64.flatpak` from the
-[latest release](https://github.com/shorawitz/kalamus/releases/latest) and install it:
+**Flatpak:** download `kalamus-0.2.2-x86_64.flatpak` from the
+[0.2.2 release](https://github.com/shorawitz/kalamus/releases/tag/v0.2.2) and install it
+(newer releases don't have a bundle yet; build from source for their fixes):
 
 ```bash
 flatpak install --user kalamus-0.2.2-x86_64.flatpak
