@@ -43,6 +43,7 @@ const QRegularExpression kLinkedImage(uR"(\[!\[([^\]\n]*)\]\((<[^>\n]*>|[^)\s]*)
 const QRegularExpression kLink(uR"((?<!!)\[([^\]]+)\]\(([^)\s]*)(?:[ \t]+"[^"]*")?\))"_s);
 const QRegularExpression kAutoLink(uR"(<(https?://[^>\s]+)>|\bhttps?://[^\s<>()]+[^\s<>().,;:!?'")\]])"_s);
 // Bold and strike stop at the next same marker, so an unclosed ** cannot swallow the next pair.
+const QRegularExpression kBoldItalic(uR"((?<![*_])(\*\*\*|___)(?=\S)((?:(?!\1)[\s\S])+?)(?<=\S)\1(?![*_]))"_s);
 const QRegularExpression kBold(uR"((\*\*|__)(?=\S)((?:(?!\1)[\s\S])+?)(?<=\S)\1)"_s);
 const QRegularExpression kItalic(uR"((?<![*\w])(\*|_)(?=[^\s*_])([\s\S]+?)(?<=[^\s*_])\1(?![*\w]))"_s);
 const QRegularExpression kStrike(uR"(~~(?=\S)((?:(?!~~)[\s\S])+?)(?<=\S)~~)"_s);
@@ -1024,13 +1025,24 @@ MarkdownHighlighter::InlineStyles MarkdownHighlighter::inlineStyles(const QStrin
         int fixedMarker;
         int contentGroup;
     };
+    QTextCharFormat boldItalic = m_bold;
+    boldItalic.merge(m_italic);
     const Emphasis emphasis[] = {
+        {&kBoldItalic, &boldItalic, 1, 0, 2}, // ***both***, before ** takes two of its stars
         {&kBold, &m_bold, 1, 0, 2},
         {&kStrike, &m_strike, 0, 2, 1},
         {&kItalic, &m_italic, 1, 0, 2},
     };
     for (const auto &e : emphasis) {
-        for (auto it = e.pattern->globalMatch(text, from); it.hasNext();) {
+        // Markers already used (and code, escapes, URLs) look like ordinary text to the next
+        // pattern, so ***a** b* still finds its italic around the bold.
+        QString masked = text;
+        for (int i = from; i < n; ++i) {
+            if (taken[i]) {
+                masked[i] = QChar(0x1);
+            }
+        }
+        for (auto it = e.pattern->globalMatch(masked, from); it.hasNext();) {
             const auto m = it.next();
             const int marker = e.markerGroup ? m.capturedLength(e.markerGroup) : e.fixedMarker;
             if (!isFree(m.capturedStart(0), marker) || !isFree(m.capturedEnd(0) - marker, marker)) {

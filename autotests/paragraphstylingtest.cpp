@@ -69,6 +69,52 @@ private:
     }
 
 private Q_SLOTS:
+    // Issue #12: ***bold italic*** and its mixed nestings.
+    void boldItalic_data()
+    {
+        QTest::addColumn<QString>("line");
+        QTest::addColumn<QString>("boldItalic"); // text that must be bold and italic
+        QTest::addColumn<QString>("boldOnly");
+        QTest::addColumn<QString>("italicOnly");
+        QTest::newRow("triple stars") << u"***bold italic*** here"_s << u"bold italic"_s << QString() << QString();
+        QTest::newRow("triple underscores") << u"___bold italic___ here"_s << u"bold italic"_s << QString() << QString();
+        QTest::newRow("italic around bold start") << u"***a** b*"_s << u"a"_s << QString() << u" b"_s;
+        QTest::newRow("bold around italic start") << u"***a* b**"_s << u"a"_s << u" b"_s << QString();
+        QTest::newRow("italic inside bold") << u"**x *y* z**"_s << u"y"_s << u"x "_s << QString();
+        QTest::newRow("bold inside italic") << u"*x **y** z*"_s << u"y"_s << QString() << u"x "_s;
+    }
+
+    void boldItalic()
+    {
+        QFETCH(QString, line);
+        QFETCH(QString, boldItalic);
+        QFETCH(QString, boldOnly);
+        QFETCH(QString, italicOnly);
+        MarkdownEditor editor;
+        editor.resize(900, 600);
+        editor.show();
+        load(editor, line);
+        auto check = [&](const QString &part, bool bold, bool italic) {
+            if (part.isEmpty()) {
+                return;
+            }
+            const int start = int(line.indexOf(part));
+            for (int i = start; i < start + part.size(); ++i) {
+                QVERIFY2(isBold(editor, 0, i) == bold, qPrintable(u"column %1 bold"_s.arg(i)));
+                QVERIFY2(formatAt(editor, 0, i).fontItalic() == italic, qPrintable(u"column %1 italic"_s.arg(i)));
+            }
+        };
+        check(boldItalic, true, true);
+        check(boldOnly, true, false);
+        check(italicOnly, false, true);
+        // Every * and _ marker is hidden: none is left over as text.
+        for (int i = 0; i < line.size(); ++i) {
+            if (line.at(i) == u'*' || line.at(i) == u'_') {
+                QVERIFY2(isHidden(editor, 0, i), qPrintable(u"marker at column %1 shows"_s.arg(i)));
+            }
+        }
+    }
+
     // Issue #11: backslash escapes (https://spec.commonmark.org/0.31.2/#backslash-escapes).
     void backslashEscapes()
     {
