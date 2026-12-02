@@ -1,0 +1,68 @@
+# SPDX-FileCopyrightText: 2026 David Christensen
+# SPDX-License-Identifier: CC0-1.0
+#
+# Flatpak manifest. Build and run locally:
+#   flatpak run org.flatpak.Builder --user --install --force-clean build-flatpak io.github.shorawitz.Kalamus.yml
+#   flatpak run io.github.shorawitz.Kalamus
+id: io.github.shorawitz.Kalamus
+runtime: org.kde.Platform
+runtime-version: '6.11'
+sdk: org.kde.Sdk
+command: kalamus
+finish-args:
+  - --share=ipc
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --device=dri
+  # Folders of Markdown files: the Files panel, relative image paths and the assets/
+  # folder next to a document all need the folder itself, not just one chosen file.
+  - --filesystem=home
+  # Images linked from the web (can be turned off in Settings).
+  - --share=network
+  # Opened files appear in Plasma's Recent Files.
+  - --talk-name=org.kde.ActivityManager
+
+cleanup:
+  - /include
+  - /lib/cmake
+  - /lib/pkgconfig
+  - /share/man
+  - '*.a'
+
+modules:
+  - name: cmark-gfm
+    buildsystem: cmake-ninja
+    builddir: true # it refuses to build in its source folder
+    config-opts:
+      - -DCMAKE_BUILD_TYPE=Release
+      - -DCMARK_TESTS=OFF
+      - -DCMARK_STATIC=OFF
+    cleanup:
+      - /bin
+    sources:
+      - type: archive
+        url: https://github.com/github/cmark-gfm/archive/refs/tags/0.29.0.gfm.14.tar.gz
+        sha256: 1c1acf50c5e9939e170b6e017ec06fcf94abeb383670b819d091a285b7ba11fe
+        x-checker-data:
+          type: anitya
+          project-id: 17699
+          stable-only: true
+          url-template: https://github.com/github/cmark-gfm/archive/refs/tags/$version.tar.gz
+
+  - name: kalamus
+    buildsystem: cmake-ninja
+    builddir: true
+    config-opts:
+      - -DCMAKE_BUILD_TYPE=Release
+      - -DBUILD_TESTING=OFF
+      # No network while building: JKQtPlotter comes from the archive below.
+      - -DKALAMUS_JKQTPLOTTER_ARCHIVE=/run/build/kalamus/jkqtplotter.tar.gz
+    sources:
+      - type: git
+        url: https://github.com/shorawitz/kalamus.git
+        tag: v0.2.2
+      # The commit pinned in 3rdparty/CMakeLists.txt.
+      - type: file
+        url: https://github.com/jkriege2/JKQtPlotter/archive/9e9f0af8b140192e3de7ff866a0013e7da5e1e93.tar.gz
+        sha256: e70f491cee4203a74f76a86c197bd456c89371db35cf7b0068d4db1b21e44e00
+        dest-filename: jkqtplotter.tar.gz

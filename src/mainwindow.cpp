@@ -207,9 +207,12 @@ void MainWindow::setupActions()
         exportTo(u"odt"_s);
     });
     if (!Exporter::pandocAvailable()) {
+        // A Flatpak can't use the system's pandoc, so there's nothing to install: hide them.
+        const bool flatpak = QFile::exists(u"/.flatpak-info"_s);
         for (QAction *a : {docx, odt}) {
             a->setEnabled(false);
-            a->setToolTip(i18n("Needs pandoc: sudo apt install pandoc"));
+            a->setVisible(!flatpak);
+            a->setToolTip(i18n("Needs pandoc, which isn't installed"));
         }
     }
 
