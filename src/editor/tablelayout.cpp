@@ -70,23 +70,23 @@ void TableLayout::clear()
 
 QString TableLayout::cellMarkdown(const QString &text)
 {
-    if (!text.contains(u'<')) {
+    if (!text.contains(u'<') && !text.contains(u"\\|"_s)) {
         return text;
     }
     // Qt's Markdown importer drops everything after an inline <br>, but keeps a <br/>.
-    // Code spans keep their <br> as written.
+    // In a GFM table \| is a pipe even inside a code span, which Qt leaves as \|.
     QString out;
     int from = 0;
-    auto breaks = [&out](QStringView prose) {
-        out += prose.toString().replace(kBreak, u"<br/>"_s);
+    auto prose = [&out](QStringView part) {
+        out += part.toString().replace(kBreak, u"<br/>"_s);
     };
     for (auto it = kCodeSpan.globalMatch(text); it.hasNext();) {
         const auto m = it.next();
-        breaks(QStringView(text).mid(from, m.capturedStart() - from));
-        out += m.captured();
+        prose(QStringView(text).mid(from, m.capturedStart() - from));
+        out += m.captured().replace(u"\\|"_s, u"|"_s); // the code keeps its <br> as written
         from = int(m.capturedEnd());
     }
-    breaks(QStringView(text).mid(from));
+    prose(QStringView(text).mid(from));
     return out;
 }
 

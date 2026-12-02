@@ -86,6 +86,8 @@ private Q_SLOTS:
         QTest::newRow("already closed") << u"a<br/>b"_s << u"a<br/>b"_s;
         QTest::newRow("code span stays literal") << u"`x<br>y` and z<br>w"_s << u"`x<br>y` and z<br/>w"_s;
         QTest::newRow("no html") << u"plain **text**"_s << u"plain **text**"_s;
+        // Issue #18: in a GFM table \| is a pipe, inside code spans too; Qt handles it outside.
+        QTest::newRow("escaped pipe in code") << u"`a\\|b` and c\\|d"_s << u"`a|b` and c\\|d"_s;
     }
 
     void breaksInCellsKeepTheirText()
@@ -109,6 +111,8 @@ private Q_SLOTS:
         layout.setFont(editor.font());
         QTextDocument *doc = layout.cell(u"first<br>second"_s, false, 200, Qt::AlignLeft);
         QVERIFY2(doc->toPlainText().contains(u"second"_s), qPrintable(doc->toPlainText()));
+        // \| shows as | in code and out of it.
+        QCOMPARE(layout.cell(u"`a\\|b` c\\|d"_s, false, 200, Qt::AlignLeft)->toPlainText(), u"a|b c|d"_s);
 
         // ...and its row is tall enough for them, like a wrapped row.
         auto *docLayout = editor.document()->documentLayout();

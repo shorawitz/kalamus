@@ -57,7 +57,8 @@ public:
     static QList<int> renderedPositions(const QString &source, const QString &rendered);
 
     /// A cell's Markdown as handed to Qt to draw: each <br> becomes a <br/>, which Qt
-    /// keeps (it drops the rest of the cell after a <br>). Code spans stay as written.
+    /// keeps (it drops the rest of the cell after a <br>), and \| in a code span becomes |,
+    /// as GFM tables read it. Otherwise code spans stay as written.
     static QString cellMarkdown(const QString &text);
 
 private:
