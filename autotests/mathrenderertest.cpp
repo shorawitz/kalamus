@@ -47,6 +47,23 @@ private Q_SLOTS:
         QVERIFY(displaySum.ascent + displaySum.descent > (inlineSum.ascent + inlineSum.descent) * 1.2);
     }
 
+    // Issue #8: \\infty came out hundreds of times too large (a flag passed as a font scale).
+    void infinityIsTextSized()
+    {
+        auto &math = MathRenderer::instance();
+        const auto x = math.measure(u"x"_s, false, 16);
+        for (const QString &latex : {u"\\infty"_s, u"x^{\\infty}"_s, u"\\int_{0}^{\\infty} e^{-x^2}\\,dx = \\frac{\\sqrt{\\pi}}{2}"_s}) {
+            for (bool display : {false, true}) {
+                const auto m = math.measure(latex, display, 16);
+                QVERIFY2(m.ok, qPrintable(m.error));
+                QVERIFY2(m.ascent < x.ascent * 5 && m.width < 200,
+                         qPrintable(u"%1 (display=%2): %3 wide, %4 high"_s.arg(latex).arg(display).arg(m.width).arg(m.ascent)));
+            }
+        }
+        const auto infinity = math.measure(u"\\infty"_s, false, 16);
+        QVERIFY(infinity.width > x.width && infinity.width < x.width * 3);
+    }
+
     void rendersCommonFormulas_data()
     {
         QTest::addColumn<QString>("latex");
@@ -56,6 +73,7 @@ private Q_SLOTS:
         QTest::newRow("integral") << u"\\int_0^1 x^2 \\, dx"_s << true;
         QTest::newRow("sum") << u"\\sum_{i=1}^{n} i = \\frac{n(n+1)}{2}"_s << true;
         QTest::newRow("greek sqrt") << u"\\alpha + \\sqrt{\\beta}"_s << false;
+        QTest::newRow("infinity") << u"\\lim_{n \\to \\infty} \\frac{1}{n} = 0"_s << true;
         QTest::newRow("matrix") << u"\\begin{matrix} a & b \\\\ c & d \\end{matrix}"_s << true;
     }
 

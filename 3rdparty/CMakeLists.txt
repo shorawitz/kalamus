@@ -25,7 +25,7 @@ FetchContent_Declare(jkqtplotter
     # Download only: JKQtPlotter's own CMake would build and install its libraries and
     # headers next to Kalamus. We compile the parts we need below.
     SOURCE_SUBDIR do-not-add
-    # Our fixes (see the patch file): display-style sizes, big operators, unary signs.
+    # Our fixes (see the patch file): display-style sizes, big operators, unary signs, \infty.
     # Applied once; skipped when already applied, so re-configuring is safe. `patch`, not
     # `git apply`, which does nothing in an unpacked archive inside another git checkout.
     PATCH_COMMAND sh -c "patch -p1 -R -s -f --dry-run < '${_jk_patch}' >/dev/null 2>&1 || patch -p1 -s -N < '${_jk_patch}'"

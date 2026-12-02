@@ -1,5 +1,5 @@
 diff --git a/lib/jkqtmathtext/jkqtmathtext.cpp b/lib/jkqtmathtext/jkqtmathtext.cpp
-index 405722f8..43ea6d45 100644
+index 405722f..43ea6d4 100644
 --- a/lib/jkqtmathtext/jkqtmathtext.cpp
 +++ b/lib/jkqtmathtext/jkqtmathtext.cpp
 @@ -500,7 +500,9 @@ void JKQTMathText::setFontSizePixels(double __value)
@@ -14,7 +14,7 @@ index 405722f8..43ea6d45 100644
  
  double JKQTMathText::getFontPointSize() const
 diff --git a/lib/jkqtmathtext/nodes/jkqtmathtextsymbolnode.cpp b/lib/jkqtmathtext/nodes/jkqtmathtextsymbolnode.cpp
-index 2a3c8001..0d1b82f1 100644
+index 2a3c800..39eab1e 100644
 --- a/lib/jkqtmathtext/nodes/jkqtmathtextsymbolnode.cpp
 +++ b/lib/jkqtmathtext/nodes/jkqtmathtextsymbolnode.cpp
 @@ -22,6 +22,8 @@
@@ -70,6 +70,15 @@ index 2a3c8001..0d1b82f1 100644
          s.width=qMax(br.width(), mintbr.width());
          if (has(globalFlags, SmallExtendWidthInMathmode)) {
              if (!symprops.getSymbolSingleChar().isNull()) s.width=s.width*(1.0+(parentMathText->getMathoperatorWidthFactor()-1.0)/5.0);
+@@ -490,7 +520,7 @@ const QHash<QString, JKQTMathTextSymbolNode::SymbolFullProps> &JKQTMathTextSymbo
+         symbols["hbar"]=UprightSymbolUnicode(QChar(0x210F)).addUprightHtml("&hbar;").addStd("h", ItalicOn|DrawLeftHBar).addGlobalFlags(SubscriptCorrection);
+         symbols["hexagon"]=UprightSymbolUnicode(QChar(0x2394));
+         symbols["ii"] = SymbolFullProps(SymbolProps("i", Upright|BoldOff), "i", Upright|BoldOff);
+-        symbols["infty"]=UprightSymbolUnicode(QChar(0x221E)).addUprightHtml("&infin;").addUprightWinSymbol(QChar(0xA5)).addUprightStd("8", RotateSymbol90);
++        symbols["infty"]=UprightSymbolUnicode(QChar(0x221E)).addUprightHtml("&infin;").addUprightWinSymbol(QChar(0xA5)).addStd("8", ItalicOff|BoldOff|RotateSymbol90); // Kalamus: the flag was passed as a 256x font scale
+         symbols["langle"]=UprightSymbolUnicode(QChar(0x2329)).addWinSymbol(QChar(0xE1));
+         symbols["lceil"]=UprightSymbolUnicode(QChar(0x2308)).addUprightHtml("&LeftCeiling;").addUprightWinSymbol(QChar(0xE9));
+         symbols["lfloor"]=UprightSymbolUnicode(QChar(0x230A)).addUprightHtml("&LeftFloor;").addUprightWinSymbol(QChar(0xEB));
 @@ -1218,7 +1248,14 @@ QPair<QFont, JKQTMathTextSymbolNode::SymbolProps> JKQTMathTextSymbolNode::Symbol
  
      outFont=currentEv.getFont(parent);
