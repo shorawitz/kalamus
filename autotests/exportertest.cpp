@@ -75,6 +75,16 @@ private Q_SLOTS:
         QVERIFY(!html.contains(u"KALAMUSMATH"_s));
     }
 
+    // Issue #9: a ```` block holding a ``` block is code to the end, so its $...$ stays literal.
+    void longerFencesHoldShorterOnes()
+    {
+        const QString md = u"````\n```\n$x$\n```\n````\n\nAfter $y$.\n"_s;
+        const QString html = Exporter::toHtmlDocument(md, u"t"_s);
+        QVERIFY2(!html.contains(u"<span class=\"math\">$x$"_s), qPrintable(html));
+        QVERIFY(html.contains(u"$x$"_s));
+        QVERIFY(html.contains(u"<span class=\"math\">$y$</span>"_s));
+    }
+
     void codeBlocksAreColored()
     {
         const QString html = Exporter::toHtmlDocument(u"```cpp\nif (a < b && c) { return \"x\"; }\n```\n"_s, u"t"_s);

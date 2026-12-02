@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "markdownhighlighter.h"
+#include "markdownfence.h"
 #include "codehighlighter.h"
 #include "markdowntable.h"
 #include "mathrenderer.h"
@@ -23,8 +24,6 @@ using namespace Qt::StringLiterals;
 namespace
 {
 // Block-level patterns
-const QRegularExpression kFenceOpen(uR"(^ {0,3}(`{3,}|~{3,}))"_s);
-const QRegularExpression kFenceClose(uR"(^ {0,3}(`{3,}|~{3,})[ \t]*$)"_s);
 const QRegularExpression kHeading(uR"(^ {0,3}(#{1,6})(?:[ \t]+|$))"_s);
 // The === or --- line under a "setext" heading.
 const QRegularExpression kSetextUnderline(uR"(^ {0,3}(=+|-+)[ \t]*$)"_s);
@@ -80,7 +79,7 @@ LineInfo classify(const QTextBlock &block, bool styled, bool checkSetext = true)
         info.kind = LineInfo::Blank;
         return info;
     }
-    if ((styled && block.userState() > 0) || (block.blockNumber() == 0 && text == u"---"_s) || kFenceOpen.match(text).hasMatch()
+    if ((styled && block.userState() > 0) || (block.blockNumber() == 0 && text == u"---"_s) || MarkdownFence::opening(text)
         || text.trimmed().startsWith(u"$$"_s) || kHeading.match(text).hasMatch() || kRule.match(text).hasMatch()
         || kRefDefinition.match(text).hasMatch() || kSetextUnderline.match(text).hasMatch()
         || (!styled && checkSetext && MarkdownHighlighter::setextLevel(block) > 0)
@@ -379,7 +378,7 @@ bool MarkdownHighlighter::isSetextCandidate(const QString &text)
 {
     // Plain paragraph text: not blank, not a list item or quote (those take the underline as their own).
     return !text.trimmed().isEmpty() && !kQuote.match(text).hasMatch() && !kList.match(text, 0, QRegularExpression::NormalMatch, QRegularExpression::AnchorAtOffsetMatchOption).hasMatch() && !kHeading.match(text).hasMatch()
-        && !kFenceOpen.match(text).hasMatch() && !kRule.match(text).hasMatch() && !kSetextUnderline.match(text).hasMatch();
+        && !MarkdownFence::opening(text) && !kRule.match(text).hasMatch() && !kSetextUnderline.match(text).hasMatch();
 }
 
 int MarkdownHighlighter::setextLevel(const QTextBlock &block)
@@ -478,6 +477,16 @@ void MarkdownHighlighter::updateActiveRange()
     restyle(first, last);
 }
 
+void MarkdownHighlighter::followFenceLength()
+{
+    // A longer or shorter opening fence moves where the block ends, but the lines in between
+    // keep their state, so QSyntaxHighlighter wouldn't re-check them: pass it down by hand.
+    const auto *before = dynamic_cast<BlockRenderData *>(currentBlock().userData());
+    if (before && before->fenceLength != m_fenceLength) {
+        scheduleRehighlight(currentBlock().next());
+    }
+}
+
 void MarkdownHighlighter::scheduleRehighlight(const QTextBlock &block)
 {
     if (!block.isValid()) {
@@ -517,6 +526,7 @@ void MarkdownHighlighter::highlightBlock(const QString &text)
     m_imageSpans.clear();
     m_codeLanguage.clear();
     m_codeState = {};
+    m_fenceLength = 0;
 
     // YAML front matter at the very top of the file.
     if (currentBlock().blockNumber() == 0 && text == u"---"_s) {
@@ -534,17 +544,21 @@ void MarkdownHighlighter::highlightBlock(const QString &text)
 
     // Inside a fenced code block.
     if (prev == FencedBacktick || prev == FencedTilde) {
-        const auto m = kFenceClose.match(text);
+        // Only a fence of the same marker, at least as long as the opening one, closes the
+        // block: a ```` block can hold a ``` one. The length travels down from the opening line.
+        const auto *above = dynamic_cast<BlockRenderData *>(currentBlock().previous().userData());
         const QChar fenceChar = prev == FencedBacktick ? u'`' : u'~';
-        if (m.hasMatch() && m.captured(1).at(0) == fenceChar) {
+        const int fenceLength = above && above->fenceLength > 0 ? above->fenceLength : 3;
+        if (MarkdownFence::closes(text, fenceChar, fenceLength)) {
             apply(0, text.size(), active ? m_fence : m_hidden);
             return flush(formats);
         }
         setCurrentBlockState(prev);
+        m_fenceLength = fenceLength;
+        followFenceLength();
         apply(0, text.size(), m_codeBlock);
 
         // Syntax colours, carrying the highlighter's state from line to line.
-        const auto *above = dynamic_cast<BlockRenderData *>(currentBlock().previous().userData());
         if (above && !above->codeLanguage.isEmpty()) {
             const auto definition = CodeHighlighter::instance().definitionFor(above->codeLanguage);
             if (definition.isValid()) {
@@ -590,13 +604,15 @@ void MarkdownHighlighter::highlightBlock(const QString &text)
         scheduleRehighlight(previous);
     }
 
-    if (const auto m = kFenceOpen.match(text); m.hasMatch()) {
-        setCurrentBlockState(m.captured(1).at(0) == u'`' ? FencedBacktick : FencedTilde);
+    if (const auto fence = MarkdownFence::opening(text)) {
+        setCurrentBlockState(fence->marker == u'`' ? FencedBacktick : FencedTilde);
+        m_fenceLength = fence->length;
+        followFenceLength();
         // ```lang: the lines below are coloured as that language.
-        m_codeLanguage = text.mid(m.capturedEnd(1)).trimmed().section(u' ', 0, 0);
+        m_codeLanguage = text.mid(fence->end).trimmed().section(u' ', 0, 0);
         apply(0, text.size(), m_fence);
         if (!active) {
-            apply(0, m.capturedEnd(1), m_hidden); // only the language name stays, dimmed
+            apply(0, fence->end, m_hidden); // only the language name stays, dimmed
         }
         if (m_codeLanguage.isEmpty()) {
             // No language named: a script's "#!" line can tell us.
@@ -1216,6 +1232,7 @@ void MarkdownHighlighter::flush(const FormatList &formats)
     data->images = m_imageSpans;
     data->codeLanguage = m_codeLanguage;
     data->codeState = m_codeState;
+    data->fenceLength = m_fenceLength;
     data->paragraphKey = key;
     setCurrentBlockUserData(data);
 

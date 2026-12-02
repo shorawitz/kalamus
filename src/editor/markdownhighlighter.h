@@ -43,6 +43,7 @@ public:
     QList<ImageSpan> images;
     QString codeLanguage; ///< set on a fenced code block's lines ("" outside; " " if unnamed)
     KSyntaxHighlighting::State codeState; ///< syntax state at the end of this line
+    int fenceLength = 0; ///< in a fenced code block: how long its opening fence is
     size_t paragraphKey = 0; ///< what the line's paragraph neighbours depend on (see flush())
 };
 
@@ -164,6 +165,8 @@ private:
     void flush(const FormatList &formats);
     void updateActiveRange();
     void scheduleRehighlight(const QTextBlock &block);
+    /// When this line's fence length changed, re-style the next line too (see the .cpp).
+    void followFenceLength();
 
     // QTextCursors track their blocks through edits.
     QTextCursor m_cursorBlock; // block the text cursor is in
@@ -173,6 +176,7 @@ private:
     QList<ImageSpan> m_imageSpans;
     QString m_codeLanguage;
     KSyntaxHighlighting::State m_codeState;
+    int m_fenceLength = 0;
     TableLayout *m_tableLayout = nullptr;
     ImageCache *m_imageCache = nullptr;
     SpellChecker *m_spellChecker = nullptr;

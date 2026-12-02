@@ -39,6 +39,54 @@ private:
     }
 
 private Q_SLOTS:
+    // Issue #9: fences follow CommonMark (https://spec.commonmark.org/0.31.2/#fenced-code-blocks).
+    void fencesFollowCommonMark()
+    {
+        MarkdownEditor editor;
+        editor.resize(900, 600);
+        editor.show();
+        editor.loadMarkdown(u"Intro\n\n````markdown\n```python\nprint(\"x\")\n```\n````\n\nAfter\n\n```inline ``code`` span```\n\n"
+                            "~~~\n```\nstill code\n~~~~~\n\nEnd"_s);
+        editor.moveCursor(QTextCursor::End);
+        settle();
+        auto state = [&](int block) {
+            return editor.document()->findBlockByNumber(block).userState();
+        };
+        auto fenced = [&](int block) {
+            return state(block) == MarkdownHighlighter::FencedBacktick || state(block) == MarkdownHighlighter::FencedTilde;
+        };
+        // A ```` block holds a ``` block: the inner fences are code, the ```` closes it.
+        QVERIFY(fenced(2));
+        QVERIFY(fenced(3));
+        QVERIFY(fenced(5));
+        QVERIFY(!fenced(6));
+        QVERIFY(!fenced(8)); // "After"
+        // Backticks in the info string: an inline code span, not a fence.
+        QVERIFY(!fenced(10));
+        QVERIFY(!fenced(11));
+        // A ~~~ block isn't closed by backticks, and a longer ~~~~~ closes it.
+        QCOMPARE(state(12), int(MarkdownHighlighter::FencedTilde));
+        QCOMPARE(state(13), int(MarkdownHighlighter::FencedTilde)); // ``` inside ~~~
+        QCOMPARE(state(14), int(MarkdownHighlighter::FencedTilde));
+        QVERIFY(!fenced(15)); // ~~~~~
+        QVERIFY(!fenced(17)); // "End"
+
+        // Shortening the opening fence to ``` makes the inner ``` close it instead...
+        QTextCursor cursor(editor.document()->findBlockByNumber(2));
+        cursor.deleteChar();
+        settle();
+        QCOMPARE(editor.document()->findBlockByNumber(2).text(), u"```markdown"_s);
+        QVERIFY(fenced(4));
+        QVERIFY(!fenced(5)); // now the closing fence
+        QVERIFY(fenced(6)); // and the old ```` opens a new block
+        // ...and lengthening it again puts everything back.
+        cursor.insertText(u"`"_s);
+        settle();
+        QVERIFY(fenced(5));
+        QVERIFY(!fenced(6));
+        QVERIFY(!fenced(8));
+    }
+
     void pasteYamlIntoYamlBlock()
     {
         MarkdownEditor editor;

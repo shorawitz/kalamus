@@ -4,6 +4,7 @@
 #include "exporter.h"
 #include "codehighlighter.h"
 #include "mathrenderer.h"
+#include "markdownfence.h"
 
 #include <QDir>
 #include <QMap>
@@ -62,7 +63,6 @@ struct MathItem {
     bool display = false;
 };
 
-const QRegularExpression kFence(uR"(^ {0,3}(`{3,}|~{3,}))"_s);
 const QRegularExpression kCodeSpan(uR"((`+)(.+?)(?<!`)\1(?!`))"_s);
 const QRegularExpression kInlineDisplayMath(uR"((?<![\\$])\$\$(?=\S)([^$\n]+?)(?<=\S)\$\$)"_s);
 const QRegularExpression kInlineMath(uR"((?<![\\$])\$(?=\S)([^$\n]+?)(?<=\S)\$(?![\d$]))"_s);
@@ -81,19 +81,18 @@ QString protectMath(const QString &markdown, QList<MathItem> *items)
 {
     const QStringList lines = markdown.split(u'\n');
     QStringList out;
-    QChar fence;
+    std::optional<MarkdownFence::Opening> fence;
     for (int i = 0; i < lines.size(); ++i) {
         const QString &line = lines.at(i);
         const QString trimmed = line.trimmed();
-        if (!fence.isNull()) {
-            if (trimmed.size() >= 3 && trimmed == QString(trimmed.size(), fence)) {
-                fence = QChar();
+        if (fence) {
+            if (MarkdownFence::closes(line, fence->marker, fence->length)) {
+                fence.reset();
             }
             out.append(line);
             continue;
         }
-        if (const auto m = kFence.match(line); m.hasMatch()) {
-            fence = m.captured(1).at(0);
+        if ((fence = MarkdownFence::opening(line))) {
             out.append(line);
             continue;
         }

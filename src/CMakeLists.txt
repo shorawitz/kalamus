@@ -8,6 +8,7 @@ add_library(kalamuscore STATIC
     editor/markdowneditor.cpp editor/markdowneditor_tables.cpp editor/markdowneditor_math.cpp editor/markdowneditor_images.cpp editor/markdowneditor_spelling.cpp editor/markdowneditor.h
     editor/markdownhighlighter.cpp editor/markdownhighlighter.h
     editor/markdowntable.cpp editor/markdowntable.h
+    editor/markdownfence.h
     editor/tablelayout.cpp editor/tablelayout.h
     editor/imagecache.cpp editor/imagecache.h
     editor/codehighlighter.cpp editor/codehighlighter.h

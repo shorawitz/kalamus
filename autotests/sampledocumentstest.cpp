@@ -6,6 +6,7 @@
 
 #include "exporter.h"
 #include "markdowneditor.h"
+#include "markdownhighlighter.h"
 
 #include <KLocalizedString>
 #include <QElapsedTimer>
@@ -28,8 +29,13 @@ private Q_SLOTS:
     void opens_data()
     {
         QTest::addColumn<QString>("name");
-        QTest::newRow("ejemplo-markdown-completo") << u"ejemplo-markdown-completo.md"_s;
-        QTest::newRow("velotype-test") << u"velotype-test.md"_s;
+        QTest::addColumn<QList<int>>("codeLines");
+        QTest::addColumn<QList<int>>("proseLines");
+        // A ```` block holding a ``` block (257-261); the sections after it are prose.
+        QTest::newRow("ejemplo-markdown-completo") << u"ejemplo-markdown-completo.md"_s << QList<int>{257, 258, 259, 260, 371, 372} << QList<int>{261, 265, 269, 300, 373, 375};
+        // ```inline ``code``...``` is a code span (84); the real blocks below still work.
+        QTest::newRow("velotype-test") << u"velotype-test.md"_s << QList<int>{160, 161, 207, 208, 216, 217}
+                                       << QList<int>{84, 86, 104, 136, 214, 220};
     }
 
     void opens()
@@ -60,6 +66,20 @@ private Q_SLOTS:
         QCoreApplication::processEvents();
         const qint64 elapsed = timer.elapsed();
         QVERIFY2(elapsed < 30000, qPrintable(u"%1 ms to open and visit every line"_s.arg(elapsed)));
+
+        // Issue #9: code fences end where CommonMark says. Every line listed is (or isn't) code.
+        QFETCH(QList<int>, codeLines);
+        QFETCH(QList<int>, proseLines);
+        auto fenced = [&](int line) { // 1-based, as in the file
+            const int state = editor.document()->findBlockByNumber(line - 1).userState();
+            return state == MarkdownHighlighter::FencedBacktick || state == MarkdownHighlighter::FencedTilde;
+        };
+        for (int line : std::as_const(codeLines)) {
+            QVERIFY2(fenced(line), qPrintable(u"line %1 should be code"_s.arg(line)));
+        }
+        for (int line : std::as_const(proseLines)) {
+            QVERIFY2(!fenced(line), qPrintable(u"line %1 should not be code"_s.arg(line)));
+        }
 
         // Your file is the truth: styling never changes the Markdown.
         QCOMPARE(editor.markdown(), markdown);
