@@ -14,10 +14,13 @@ ecm_add_tests(
     matheditingtest.cpp
     outlinetest.cpp
     paragraphstylingtest.cpp
+    sampledocumentstest.cpp
     spellcheckingtest.cpp
     tableeditingtest.cpp
     LINK_LIBRARIES kalamuscore Qt6::Test
 )
+# Real-world documents in autotests/samples.
+target_compile_definitions(sampledocumentstest PRIVATE KALAMUS_SAMPLES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/samples")
 
 # The main window, built from its sources (the app itself has no library).
 ecm_add_test(mainwindowtest.cpp
