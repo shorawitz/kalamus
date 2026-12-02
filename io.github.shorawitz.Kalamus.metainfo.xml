@@ -21,8 +21,9 @@
       <li>Live preview in the editor itself, with no separate preview pane</li>
       <li>Tables you can edit as grids, LaTeX math, images, and code in color</li>
       <li>Spell checking, an outline of headings, and find and replace</li>
+      <li>Word and character counts for the document or the selection</li>
       <li>Export to HTML and PDF, or to Word and ODT with pandoc</li>
-      <li>Built with Qt 6 and KDE Frameworks 6, following your Plasma colors and fonts</li>
+      <li>Built with Qt 6 and KDE Frameworks 6, following your Plasma colors and fonts, with a light/dark switch</li>
     </ul>
   </description>
   <launchable type="desktop-id">io.github.shorawitz.Kalamus.desktop</launchable>
@@ -32,7 +33,11 @@
   <screenshots>
     <screenshot type="default">
       <caption>A document with headings, a task list, a table, a formula and code</caption>
-      <image>https://raw.githubusercontent.com/shorawitz/kalamus/main/docs/screenshot.png</image>
+      <image>https://raw.githubusercontent.com/shorawitz/kalamus/v0.2.0/docs/screenshot.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>The same document in dark mode</caption>
+      <image>https://raw.githubusercontent.com/shorawitz/kalamus/v0.2.0/docs/screenshot-dark.png</image>
     </screenshot>
   </screenshots>
   <categories>
@@ -44,6 +49,26 @@
   </provides>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.2.0" date="2026-12-02">
+      <description>
+        <p>New:</p>
+        <ul>
+          <li>File → Close (Ctrl+W)</li>
+          <li>A light/dark switch at the bottom left of the window</li>
+          <li>Word and character counts in the status bar</li>
+          <li>Find highlights matches inside tables</li>
+          <li>Lists inside quotes are styled and continue on Enter</li>
+          <li>Underlined headings may run over several lines</li>
+        </ul>
+        <p>Fixed:</p>
+        <ul>
+          <li>Text cut off at the right edge until the window was resized</li>
+          <li>Bold, italic and code running over more than 20 lines lost their styling</li>
+          <li>Formulas drawn at the wrong size or with gaps</li>
+          <li>Images in tables not fitted to their column in PDF export</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.1.0" date="2026-11-19">
       <description>
         <p>First release.</p>

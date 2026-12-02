@@ -7,6 +7,61 @@ Named after the *calamus*, the reed pen scribes wrote with.
 
 ![Kalamus editing a document with headings, a task list, a table, a formula and Python code](docs/screenshot.png)
 
+<details>
+<summary>In dark mode</summary>
+
+![The same document in Breeze Dark](docs/screenshot-dark.png)
+
+</details>
+
+## Features
+
+**Writing**
+- Live formatting in the editor itself, with no separate preview pane: headings
+  (`#` and underlined `===` / `---`, also over several lines), bold, italic,
+  strikethrough, inline code, links, lists, task lists and quotes, including lists
+  inside quotes. Emphasis and code may span lines.
+- Markdown syntax hides except on the line you are editing; the file on disk stays
+  plain Markdown, exactly as you wrote it.
+- Enter continues lists and quotes, Tab and Shift+Tab indent list items, and the
+  Format menu and toolbar wrap or unwrap the selection.
+
+**Tables, math, images and code**
+- Tables drawn as grids when the cursor is elsewhere; inside one, aligned source with
+  spreadsheet-style keys, a Table menu and right-click actions (add or delete rows and
+  columns, align columns, tidy the table).
+- Math: `$…$` and `$$…$$` drawn as formulas, LaTeX source while you edit them, and a
+  red underline on formulas that don't parse.
+- Images drawn in place (local files, the web and `data:` URLs), scaled to the text
+  width. Paste an image or drop image files and they are saved in an `assets/` folder
+  next to the document; missing images get a red underline.
+- Code blocks coloured by KSyntaxHighlighting, the engine behind Kate (300+
+  languages), on a full-width background.
+
+**Finding your way**
+- Files panel showing the Markdown files in a folder, and an Outline panel of
+  headings: click one to jump to it, and the current section is highlighted.
+- Find and replace in a bar under the page: live search, match count, match case,
+  whole words, regular expressions with `\1` in replacements, Replace All as one
+  undo step. Matches are highlighted in tables too.
+- Recent files (File → Open Recent), also listed in Plasma's Recent Files; the last
+  file reopens at the next start unless you closed it.
+- Word and character count in the status bar, for the document or the selection,
+  counted in the text as it reads (markers and link addresses don't count).
+
+**Checking and sharing**
+- Spell checking with Sonnet, of prose only (never code, math, links or paths), with
+  suggestions, Add to Dictionary and Ignore on right-click.
+- Export to HTML (math via KaTeX) and PDF (built in, code in colour, formulas and
+  images included), or to Word and ODT with [pandoc](https://pandoc.org).
+
+**KDE through and through**
+- Breeze colours and Plasma fonts; a light/dark switch at the bottom left, or any
+  colour scheme in Settings.
+- KXmlGui menus, toolbars and configurable shortcuts; standard KDE dialogs.
+- Settings for colour scheme, text and code fonts, a comfortable reading width,
+  spelling, and whether to load images from the web.
+
 ## Principles
 
 - **Your file is the truth.** The editor shows the Markdown source styled like the
@@ -33,13 +88,6 @@ cmake --install build
 The first configure downloads JKQtPlotter (pinned commit, see `3rdparty/CMakeLists.txt`);
 only its LaTeX math renderer is compiled in.
 
-## Third-party code
-
-- **JKQTMathText** from [JKQtPlotter](https://github.com/jkriege2/JKQtPlotter), LGPL-2.1-or-later,
-  with a few rendering fixes in `3rdparty/jkqtmathtext-kalamus.patch`
-- **XITS math fonts** (bundled with JKQTMathText), SIL Open Font License 1.1
-- **cmark-gfm**, BSD-2-Clause (system library)
-
 ## Shortcuts
 
 | Keys | Does |
@@ -53,6 +101,7 @@ only its LaTeX math renderer is compiled in.
 | Enter in a list or quote | Continues it; Enter on an empty item ends it |
 | Tab / Shift+Tab in a list | Indent / outdent the item |
 | Shift+Enter | Plain new line |
+| Ctrl+W | Close the document |
 | Ctrl+Shift+O | Open folder in the Files panel |
 | F9 | Show/hide the Files panel |
 | Shift+F9 | Show/hide the Outline panel (click a heading to jump to it) |
@@ -68,32 +117,34 @@ only its LaTeX math renderer is compiled in.
 
 ## Roadmap
 
-### v1
-- [x] Live-formatted editing (headings, emphasis, code, links, lists, tasks, quotes);
-      `#` and underlined (`===` / `---`) headings; emphasis and code may span lines
-- [x] Files panel (folder tree, Markdown files only)
-- [x] Export: HTML, PDF (built in, code blocks in color); Word, ODT (via pandoc)
-- [x] Tables drawn as a grid when the cursor is outside; aligned source with
-      spreadsheet-style keys inside; Table menu and right-click actions
-- [x] Math: `$…$` and `$$…$$` drawn as formulas (JKQTMathText) when the cursor is
-      elsewhere, LaTeX source when it's in them; broken formulas get a red underline;
-      exported as KaTeX in HTML and as images in PDF
-- [x] Images drawn in place (local, web, data:), scaled to the text width; linked
-      badges too; missing files get a red underline; fitted to the page in PDF
-- [x] Code blocks coloured by KSyntaxHighlighting (Kate's engine, 300+ languages,
-      Breeze light/dark), full-width background, fences hidden outside the block
-- [x] Spell checking (Sonnet): prose only, never code, math, links or paths;
-  suggestions, Add to Dictionary and Ignore on right-click; Tools → Spelling Language
-- [x] Outline panel: headings as a tree next to Files; click to jump, the
-  current section is highlighted
-- [x] Find and replace: live search, match count, match case / whole words /
-  regex (with \1 in replacements), Replace All as one undo step
-- [x] Recent files (File → Open Recent; moved or deleted files drop off), also listed in Plasma's Recent Files
-- [x] Paste images into an `assets/` folder; drop image files (copied into assets/
-      when they live outside the document's folder); Insert Image
-- [x] Settings (Settings → Configure Kalamus): color scheme, text and code fonts,
-  reading width, spelling, loading images from the web
+- Flatpak on Flathub
+- Focus and typewriter modes
+- Mermaid diagrams
+- Remote files through KIO
 
-### Later
-- Focus / typewriter mode, word count
-- Mermaid diagrams, KIO remote files, Flatpak
+## Contributing
+
+Kalamus is young, and help is very welcome, whether you write code or not:
+
+- **Try it and report what you find.** Bugs, rough edges and ideas all go in the
+  [issue tracker](https://github.com/shorawitz/kalamus/issues). A Markdown snippet that
+  shows the problem helps a lot.
+- **Pick up an issue.** Ones labelled
+  [good first issue](https://github.com/shorawitz/kalamus/labels/good%20first%20issue)
+  or [help wanted](https://github.com/shorawitz/kalamus/labels/help%20wanted) are a good
+  place to start; say in the issue that you're on it.
+- **Send a pull request.** Build it as described above, add a test under `autotests/`
+  for what you change, and make sure `QT_QPA_PLATFORM=offscreen ctest --test-dir build`
+  passes. Keep each pull request to one change, and follow the
+  [KDE Human Interface Guidelines](https://develop.kde.org/hig/) for anything you see.
+- **Package it, translate it, write about it.** Packages for other distributions,
+  translations and screenshots of Kalamus in use are all contributions too.
+
+By contributing you agree that your work is released under the GPL-3.0-or-later.
+
+## Third-party code
+
+- **JKQTMathText** from [JKQtPlotter](https://github.com/jkriege2/JKQtPlotter), LGPL-2.1-or-later,
+  with a few rendering fixes in `3rdparty/jkqtmathtext-kalamus.patch`
+- **XITS math fonts** (bundled with JKQTMathText), SIL Open Font License 1.1
+- **cmark-gfm**, BSD-2-Clause (system library)
