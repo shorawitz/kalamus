@@ -5,6 +5,7 @@ include(ECMAddTests)
 find_package(Qt6 ${QT_MIN_VERSION} REQUIRED COMPONENTS Test)
 
 ecm_add_tests(
+    codeblockcopytest.cpp
     codehighlightingtest.cpp
     exportertest.cpp
     findreplacetest.cpp

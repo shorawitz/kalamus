@@ -627,7 +627,14 @@ bool MarkdownEditor::viewportEvent(QEvent *event)
     if (event->type() == QEvent::Resize) {
         relayoutTables();
     }
-    return QTextEdit::viewportEvent(event);
+    if (handleCopyButtonEvent(event)) {
+        return true;
+    }
+    const bool handled = QTextEdit::viewportEvent(event);
+    if (event->type() == QEvent::MouseMove || event->type() == QEvent::Leave) {
+        updateCopyButtonCursor();
+    }
+    return handled;
 }
 
 void MarkdownEditor::relayoutTables()
