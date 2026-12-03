@@ -19,6 +19,7 @@
 
 class MarkdownHighlighter;
 class QTextDocument;
+class QTimer;
 
 /**
  * The writing surface. Holds the Markdown source as plain text and lets
@@ -90,10 +91,21 @@ public:
     /// Put the cursor at the start of line @p blockNumber and scroll it to the top of the view.
     void goToBlock(int blockNumber);
 
+    /// The code in the fenced code block that @p block is a line of (its fences included):
+    /// without the fences, block quote markers or list indent. std::nullopt outside one.
+    std::optional<QString> codeBlockText(const QTextBlock &block) const;
+    /// True when the cursor is in a fenced code block (or on its fences).
+    bool isInCodeBlock() const;
+    /// Where the copy button of @p block's code block is, in viewport coordinates
+    /// (empty when the block isn't code or is scrolled out of view).
+    QRectF codeBlockCopyButton(const QTextBlock &block) const;
+
     /// Extra entries for the right-click menu while the cursor is in a table.
     void setTableActions(const QList<QAction *> &actions);
 
 public Q_SLOTS:
+    /// Put the code of the code block at the cursor on the clipboard.
+    void copyCodeBlock();
     void toggleBold();
     void toggleItalic();
     void toggleStrikethrough();
@@ -176,6 +188,24 @@ private:
     void paintTable(QPainter &painter, const TableGrid &grid) const;
     bool tableHitTest(const QPoint &pos, QTextCursor *cursor) const;
 
+    // Code blocks
+    struct CodeBlockBox {
+        QTextBlock first; ///< the opening fence
+        QRectF rect; ///< the background, in viewport coordinates
+        QRectF button; ///< the copy button
+    };
+    /// The first and last lines of the code block @p block is part of (the closing fence
+    /// counts, though it isn't in the range); std::nullopt outside one.
+    static std::optional<std::pair<QTextBlock, QTextBlock>> codeBlockRange(const QTextBlock &block);
+    QList<CodeBlockBox> visibleCodeBlocks() const;
+    /// The opening line of the code block whose copy button is at @p pos (invalid if none).
+    QTextBlock copyButtonAt(const QPointF &pos) const;
+    void copyCodeBlockAt(const QTextBlock &first);
+    void paintCopyButtons(QPainter &painter) const;
+    /// Clicks, hover and the tooltip of the copy buttons; true when the event was theirs.
+    bool handleCopyButtonEvent(QEvent *event);
+    void updateCopyButtonCursor();
+
     // Math and images: drawing
     void paintInlineObjects(QPainter &painter) const;
     /// Full-width backgrounds behind fenced code blocks (drawn before the text).
@@ -199,4 +229,9 @@ private:
     SpellChecker m_spellChecker;
     std::function<bool()> m_saveRequester;
     mutable QHash<QString, QPixmap> m_scaledImages;
+    int m_hoveredCopyButton = -1; ///< opening line of the code block whose button is under the pointer
+    int m_copiedCodeBlock = -1; ///< ...and of the one just copied (its button shows a check mark)
+    QTimer *m_copiedTimer = nullptr;
+    bool m_pressedCopyButton = false;
+    bool m_arrowOverCopyButton = false;
 };

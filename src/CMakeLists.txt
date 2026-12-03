@@ -5,7 +5,7 @@
 add_library(kalamuscore STATIC
     exporter.cpp exporter.h
     mathrenderer.cpp mathrenderer.h
-    editor/markdowneditor.cpp editor/markdowneditor_tables.cpp editor/markdowneditor_math.cpp editor/markdowneditor_images.cpp editor/markdowneditor_spelling.cpp editor/markdowneditor.h
+    editor/markdowneditor.cpp editor/markdowneditor_tables.cpp editor/markdowneditor_math.cpp editor/markdowneditor_codeblocks.cpp editor/markdowneditor_images.cpp editor/markdowneditor_spelling.cpp editor/markdowneditor.h
     editor/markdownhighlighter.cpp editor/markdownhighlighter.h
     editor/markdowntable.cpp editor/markdowntable.h
     editor/markdownfence.h

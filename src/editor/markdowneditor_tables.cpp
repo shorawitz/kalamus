@@ -7,8 +7,11 @@
 #include "markdowneditor.h"
 #include "markdownhighlighter.h"
 
+#include <KLocalizedString>
+
 #include <QAbstractTextDocumentLayout>
 #include <QContextMenuEvent>
+#include <QIcon>
 #include <QMenu>
 #include <QPainter>
 #include <QPainterPath>
@@ -571,6 +574,7 @@ void MarkdownEditor::paintEvent(QPaintEvent *event)
     for (const TableGrid &grid : grids) {
         paintTable(painter, grid);
     }
+    paintCopyButtons(painter);
 }
 
 void MarkdownEditor::mousePressEvent(QMouseEvent *event)
@@ -599,6 +603,15 @@ void MarkdownEditor::contextMenuEvent(QContextMenuEvent *event)
     QMenu *menu = createStandardContextMenu();
     const int position = event->reason() == QContextMenuEvent::Mouse ? cursorForPosition(event->pos()).position() : textCursor().position();
     addSpellingActions(menu, position);
+    if (const QTextBlock block = document()->findBlock(position); codeBlockText(block)) {
+        menu->addSeparator();
+        QAction *copyCode = menu->addAction(QIcon::fromTheme(u"edit-copy"_s), i18n("Copy Code Block"));
+        connect(copyCode, &QAction::triggered, this, [this, block] {
+            if (const auto range = codeBlockRange(block)) {
+                copyCodeBlockAt(range->first);
+            }
+        });
+    }
     if (isInTable() && !m_tableActions.isEmpty()) {
         menu->addSeparator();
         menu->addActions(m_tableActions);
