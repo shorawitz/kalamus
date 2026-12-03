@@ -58,6 +58,7 @@
       <description>
         <ul>
           <li>Code blocks have a copy button that puts just the code on the clipboard, also in the right-click menu as Copy Code Block</li>
+          <li>Code blocks marked csharp are coloured as C#</li>
         </ul>
       </description>
     </release>
