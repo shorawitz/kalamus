@@ -43,7 +43,7 @@ KSyntaxHighlighting::Definition CodeHighlighter::definitionFor(const QString &la
         {u"c++"_s, u"C++"_s},         {u"golang"_s, u"Go"_s},      {u"docker"_s, u"Dockerfile"_s},
         {u"patch"_s, u"Diff"_s},      {u"text"_s, QString()},      {u"plaintext"_s, QString()}, {u"txt"_s, QString()},
         {u"jsonc"_s, u"JSON"_s},      {u"vue"_s, u"HTML"_s},       {u"tex"_s, u"LaTeX"_s},      {u"ps1"_s, u"PowerShell"_s},
-        {u"powershell"_s, u"PowerShell"_s},
+        {u"powershell"_s, u"PowerShell"_s}, {u"csharp"_s, u"C#"_s},
     };
 
     KSyntaxHighlighting::Definition definition;

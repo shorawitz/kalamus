@@ -162,6 +162,10 @@ private Q_SLOTS:
         QTest::newRow("js") << u"js"_s << u"JavaScript"_s;
         QTest::newRow("yml") << u"yml"_s << u"YAML"_s;
         QTest::newRow("json") << u"json"_s << u"JSON"_s;
+        // Issue #19: GitHub's name for C# isn't the syntax's name or a file extension.
+        QTest::newRow("csharp") << u"csharp"_s << u"C#"_s;
+        QTest::newRow("c#") << u"c#"_s << u"C#"_s;
+        QTest::newRow("cs") << u"cs"_s << u"C#"_s;
         QTest::newRow("unknown") << u"unknownlang"_s << QString();
         QTest::newRow("text") << u"text"_s << QString();
     }
