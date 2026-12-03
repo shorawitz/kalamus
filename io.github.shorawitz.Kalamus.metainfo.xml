@@ -33,11 +33,11 @@
   <screenshots>
     <screenshot type="default">
       <caption>A document with headings, a task list, a table, a formula and code</caption>
-      <image>https://raw.githubusercontent.com/shorawitz/kalamus/v0.2.3/docs/screenshot.png</image>
+      <image>https://raw.githubusercontent.com/shorawitz/kalamus/v0.2.4/docs/screenshot.png</image>
     </screenshot>
     <screenshot>
       <caption>The same document in dark mode</caption>
-      <image>https://raw.githubusercontent.com/shorawitz/kalamus/v0.2.3/docs/screenshot-dark.png</image>
+      <image>https://raw.githubusercontent.com/shorawitz/kalamus/v0.2.4/docs/screenshot-dark.png</image>
     </screenshot>
   </screenshots>
   <categories>
@@ -54,6 +54,13 @@
   </branding>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.2.4" date="2026-12-03">
+      <description>
+        <ul>
+          <li>Code blocks have a copy button that puts just the code on the clipboard, also in the right-click menu as Copy Code Block</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.2.3" date="2026-12-02">
       <description>
         <p>Rendering now follows CommonMark and GitHub's Markdown more closely:</p>
