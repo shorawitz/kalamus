@@ -1,7 +1,11 @@
 # Kalamus
 
-A Markdown editor for KDE Plasma that formats your text as you write, in the spirit of
-Typora, but free software (GPL-3.0-or-later) and built natively with Qt 6 and KDE Frameworks 6.
+A Markdown editor for KDE Plasma that formats your text as you write.
+
+If you've used Typora, the idea will feel familiar: one pane, styled as you type, with the
+Markdown syntax out of the way. Kalamus is built natively for KDE with Qt 6 and KDE
+Frameworks 6, it's free software (GPL-3.0-or-later), and your file stays exactly the
+Markdown you wrote.
 
 Named after the *calamus*, the reed pen scribes wrote with.
 
