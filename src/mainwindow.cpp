@@ -347,6 +347,15 @@ void MainWindow::setupActions()
         applySettings();
     });
 
+    m_wysiwyg = add(u"view_wysiwyg"_s, i18n("&WYSIWYG Editing"), u"document-preview"_s, QKeySequence(Qt::CTRL | Qt::Key_Slash));
+    m_wysiwyg->setCheckable(true);
+    m_wysiwyg->setToolTip(i18n("On: text is formatted as you type and Markdown markers hide. Off: every line shows its Markdown source"));
+    connect(m_wysiwyg, &QAction::toggled, this, [this](bool on) {
+        KalamusSettings::setWysiwyg(on);
+        KalamusSettings::self()->save();
+        applySettings();
+    });
+
     m_darkMode = add(u"view_dark_mode"_s, i18n("&Dark Mode"), QString(), {});
     m_darkMode->setCheckable(true);
     m_darkMode->setToolTip(i18n("Switch between light and dark colors"));
@@ -402,13 +411,15 @@ void MainWindow::applySettings()
     m_editor->setCodeFont(KalamusSettings::codeFont());
     m_editor->setReadableWidth(KalamusSettings::readableWidth());
     m_editor->setLimitLineWidth(KalamusSettings::limitLineWidth());
+    m_editor->setWysiwyg(KalamusSettings::wysiwyg());
     m_editor->setSpellCheckingLanguage(KalamusSettings::spellingLanguage());
     m_editor->setSpellCheckingEnabled(KalamusSettings::enabled());
     m_editor->setLoadRemoteImages(KalamusSettings::loadRemoteImages());
 
     // The menu switches show the same state (without feeding back into the settings).
-    const QSignalBlocker block1(m_limitWidth), block2(m_checkSpelling), block3(m_spellingLanguage);
+    const QSignalBlocker block1(m_limitWidth), block2(m_checkSpelling), block3(m_spellingLanguage), block4(m_wysiwyg);
     m_limitWidth->setChecked(KalamusSettings::limitLineWidth());
+    m_wysiwyg->setChecked(KalamusSettings::wysiwyg());
     m_checkSpelling->setChecked(KalamusSettings::enabled());
     const QString language = m_editor->spellCheckingLanguage(); // "" resolves to the system's
     for (QAction *item : m_spellingLanguage->actions()) {

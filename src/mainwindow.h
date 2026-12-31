@@ -80,6 +80,7 @@ private:
     QString m_path;
     KRecentFilesAction *m_recentFiles = nullptr;
     QAction *m_limitWidth = nullptr;
+    QAction *m_wysiwyg = nullptr;
     QAction *m_checkSpelling = nullptr;
     QAction *m_darkMode = nullptr;
     QLabel *m_wordCount = nullptr;

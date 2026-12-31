@@ -73,6 +73,11 @@ QWidget *SettingsDialog::editorPage()
     auto *page = new QWidget(this);
     auto *form = new QFormLayout(page);
 
+    auto *wysiwyg = new QCheckBox(i18n("Format text as you type (WYSIWYG)"), page);
+    wysiwyg->setObjectName(u"kcfg_Wysiwyg"_s);
+    wysiwyg->setToolTip(i18n("Off: every line shows its full Markdown source, and tables, formulas and images show as text"));
+    form->addRow(i18n("Editing:"), wysiwyg);
+
     auto *spelling = new QCheckBox(i18n("Check spelling as you type"), page);
     spelling->setObjectName(u"kcfg_Enabled"_s);
     form->addRow(i18n("Spelling:"), spelling);

@@ -18,6 +18,7 @@ ecm_add_tests(
     sampledocumentstest.cpp
     spellcheckingtest.cpp
     tableeditingtest.cpp
+    wysiwygtoggletest.cpp
     LINK_LIBRARIES kalamuscore Qt6::Test
 )
 # Real-world documents in autotests/samples.

@@ -95,6 +95,11 @@ public:
     /// Inside a table the whole table becomes active, so it shows as source.
     void setActiveBlock(const QTextBlock &block);
     bool isActive(const QTextBlock &block) const;
+    /// Source mode: every line shows its Markdown markers, as the cursor's line does, so
+    /// nothing is hidden and tables, formulas and images show as source. Off by default.
+    /// Call rehighlight() after changing it.
+    void setSourceMode(bool on);
+    bool sourceMode() const;
     /// Text that becomes a heading when === or --- follows it.
     static bool isSetextCandidate(const QString &text);
     /// 1 or 2 when @p block is one of the text lines of a setext heading (the run of
@@ -181,6 +186,7 @@ private:
     QTextCursor m_cursorBlock; // block the text cursor is in
     QTextCursor m_activeFirst; // first block shown as source
     QTextCursor m_activeLast; // last block shown as source
+    bool m_sourceMode = false; // every block shown as source
     QList<MathSpan> m_mathSpans; // collected while highlighting the current block
     QList<ImageSpan> m_imageSpans;
     QString m_codeLanguage;

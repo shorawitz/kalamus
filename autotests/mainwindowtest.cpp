@@ -332,6 +332,37 @@ private Q_SLOTS:
         QVERIFY(KalamusSettings::limitLineWidth());
     }
 
+    // View > WYSIWYG Editing: on by default, saved, and shown in Configure Kalamus.
+    void wysiwygSwitch()
+    {
+        {
+            MainWindow window;
+            QAction *wysiwyg = window.actionCollection()->action(u"view_wysiwyg"_s);
+            QVERIFY(wysiwyg);
+            QVERIFY(wysiwyg->isCheckable());
+            QVERIFY(wysiwyg->isChecked());
+            QCOMPARE(wysiwyg->shortcut(), QKeySequence(Qt::CTRL | Qt::Key_Slash));
+            auto *editor = window.findChild<MarkdownEditor *>();
+            QVERIFY(editor->isWysiwyg());
+            wysiwyg->trigger();
+            QVERIFY(!KalamusSettings::wysiwyg());
+            QVERIFY(!editor->isWysiwyg());
+        }
+        // The next window starts in Markdown source, and the dialog agrees.
+        MainWindow window;
+        QVERIFY(!window.findChild<MarkdownEditor *>()->isWysiwyg());
+        QVERIFY(!window.actionCollection()->action(u"view_wysiwyg"_s)->isChecked());
+        {
+            SettingsDialog dialog(&window);
+            auto *box = dialog.findChild<QCheckBox *>(u"kcfg_Wysiwyg"_s);
+            QVERIFY(box);
+            QVERIFY(!box->isChecked());
+        }
+        window.actionCollection()->action(u"view_wysiwyg"_s)->trigger();
+        QVERIFY(KalamusSettings::wysiwyg());
+        QVERIFY(window.findChild<MarkdownEditor *>()->isWysiwyg());
+    }
+
     void settingsActionExists()
     {
         MainWindow window;
