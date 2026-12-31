@@ -524,6 +524,21 @@ void MarkdownEditor::setLimitLineWidth(bool limit)
     }
 }
 
+void MarkdownEditor::setWysiwyg(bool on)
+{
+    if (on == isWysiwyg()) {
+        return;
+    }
+    m_highlighter->setSourceMode(!on);
+    restyleAll(); // tables, formulas and images change between drawn and source
+    viewport()->update();
+}
+
+bool MarkdownEditor::isWysiwyg() const
+{
+    return !m_highlighter->sourceMode();
+}
+
 bool MarkdownEditor::limitLineWidth() const
 {
     return m_limitLineWidth;

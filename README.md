@@ -28,7 +28,8 @@ Named after the *calamus*, the reed pen scribes wrote with.
   strikethrough, inline code, links, lists, task lists and quotes, including lists
   inside quotes. Emphasis and code may span lines.
 - Markdown syntax hides except on the line you are editing; the file on disk stays
-  plain Markdown, exactly as you wrote it.
+  plain Markdown, exactly as you wrote it. Turn off View → WYSIWYG Editing (Ctrl+/)
+  to see and edit the full Markdown source on every line.
 - Enter continues lists and quotes, Tab and Shift+Tab indent list items, and the
   Format menu and toolbar wrap or unwrap the selection.
 
@@ -164,6 +165,7 @@ source:
 | Ctrl+Shift+O | Open folder in the Files panel |
 | F9 | Show/hide the Files panel |
 | Shift+F9 | Show/hide the Outline panel (click a heading to jump to it) |
+| Ctrl+/ | WYSIWYG editing on/off (off shows the Markdown source on every line) |
 | Ctrl+Shift+, | Settings |
 | Shift+F7 | Spell checking on/off (right-click a word for suggestions) |
 | Ctrl+F / Ctrl+R | Find / find and replace (bar under the page; Esc closes) |

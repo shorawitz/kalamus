@@ -70,6 +70,11 @@ public:
     void setReadableWidth(int em);
     int readableWidth() const;
 
+    /// WYSIWYG editing (the default): Markdown markers hide and text shows formatted, except
+    /// on the line being edited. Off, every line shows its full Markdown source to edit.
+    void setWysiwyg(bool on);
+    bool isWysiwyg() const;
+
     /// Font for code, math source and table source (only its family; sizes follow the text).
     void setCodeFont(const QFont &font);
     /// Fetch http(s) images, or show a note in their place.

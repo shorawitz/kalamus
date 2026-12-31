@@ -427,11 +427,28 @@ void MarkdownHighlighter::setActiveBlock(const QTextBlock &block)
 
 bool MarkdownHighlighter::isActive(const QTextBlock &block) const
 {
+    if (m_sourceMode) {
+        return true;
+    }
     if (m_activeFirst.isNull() || m_activeLast.isNull()) {
         return false;
     }
     const int n = block.blockNumber();
     return n >= m_activeFirst.block().blockNumber() && n <= m_activeLast.block().blockNumber();
+}
+
+void MarkdownHighlighter::setSourceMode(bool on)
+{
+    if (on == m_sourceMode) {
+        return;
+    }
+    m_sourceMode = on;
+    clearParagraphCache();
+}
+
+bool MarkdownHighlighter::sourceMode() const
+{
+    return m_sourceMode;
 }
 
 bool MarkdownHighlighter::isSetextCandidate(const QString &text)

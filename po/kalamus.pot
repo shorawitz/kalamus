@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kalamus\n"
 "Report-Msgid-Bugs-To: https://github.com/shorawitz/kalamus/issues\n"
-"POT-Creation-Date: 2026-12-02 12:59-0700\n"
+"POT-Creation-Date: 2026-12-31 14:15-0700\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -33,12 +33,12 @@ msgstr ""
 msgid "&Table"
 msgstr ""
 
-#: src/kalamusui.rc:57
+#: src/kalamusui.rc:59
 #, kde-format
 msgid "&Tools"
 msgstr ""
 
-#: src/kalamusui.rc:63
+#: src/kalamusui.rc:65
 #, kde-format
 msgid "Main Toolbar"
 msgstr ""
@@ -56,6 +56,11 @@ msgstr ""
 #: src/editor/imagecache.cpp:140 src/editor/imagecache.cpp:165
 #, kde-format
 msgid "Not an image."
+msgstr ""
+
+#: src/editor/markdowneditor_codeblocks.cpp:327
+#, kde-format
+msgid "Copy code"
 msgstr ""
 
 #: src/editor/markdowneditor_images.cpp:73
@@ -89,17 +94,22 @@ msgstr ""
 msgid "Ignore"
 msgstr ""
 
-#: src/exporter.cpp:534
+#: src/editor/markdowneditor_tables.cpp:608
+#, kde-format
+msgid "Copy Code Block"
+msgstr ""
+
+#: src/exporter.cpp:533
 #, kde-format
 msgid "The PDF could not be written."
 msgstr ""
 
-#: src/exporter.cpp:555
+#: src/exporter.cpp:554
 #, kde-format
 msgid "Could not start pandoc. Install it with: sudo apt install pandoc"
 msgstr ""
 
-#: src/exporter.cpp:563
+#: src/exporter.cpp:562
 #, kde-format
 msgid "pandoc failed."
 msgstr ""
@@ -407,40 +417,50 @@ msgstr ""
 
 #: src/mainwindow.cpp:350
 #, kde-format
-msgid "&Dark Mode"
+msgid "&WYSIWYG Editing"
 msgstr ""
 
 #: src/mainwindow.cpp:352
 #, kde-format
+msgid "On: text is formatted as you type and Markdown markers hide. Off: every line shows its Markdown source"
+msgstr ""
+
+#: src/mainwindow.cpp:359
+#, kde-format
+msgid "&Dark Mode"
+msgstr ""
+
+#: src/mainwindow.cpp:361
+#, kde-format
 msgid "Switch between light and dark colors"
-msgstr ""
-
-#: src/mainwindow.cpp:356
-#, kde-format
-msgid "Check &Spelling"
-msgstr ""
-
-#: src/mainwindow.cpp:358
-#, kde-format
-msgid "Underline misspelled words as you type"
 msgstr ""
 
 #: src/mainwindow.cpp:365
 #, kde-format
+msgid "Check &Spelling"
+msgstr ""
+
+#: src/mainwindow.cpp:367
+#, kde-format
+msgid "Underline misspelled words as you type"
+msgstr ""
+
+#: src/mainwindow.cpp:374
+#, kde-format
 msgid "Spelling &Language"
 msgstr ""
 
-#: src/mainwindow.cpp:382
+#: src/mainwindow.cpp:391
 #, kde-format
 msgid "Show &Outline Panel"
 msgstr ""
 
-#: src/mainwindow.cpp:393
+#: src/mainwindow.cpp:402
 #, kde-format
 msgid "Show &Files Panel"
 msgstr ""
 
-#: src/mainwindow.cpp:442
+#: src/mainwindow.cpp:453
 #, kde-format
 msgctxt "@info:status words in the selection, then in the document"
 msgid "%2 of %3 word"
@@ -448,7 +468,7 @@ msgid_plural "%2 of %3 words"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/mainwindow.cpp:448
+#: src/mainwindow.cpp:459
 #, kde-format
 msgctxt "@info:status characters in the selection, then in the document"
 msgid "%2 of %3 character"
@@ -456,7 +476,7 @@ msgid_plural "%2 of %3 characters"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/mainwindow.cpp:454
+#: src/mainwindow.cpp:465
 #, kde-format
 msgctxt "@info:status words in the document"
 msgid "%2 word"
@@ -464,7 +484,7 @@ msgid_plural "%2 words"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/mainwindow.cpp:455
+#: src/mainwindow.cpp:466
 #, kde-format
 msgctxt "@info:status characters in the document"
 msgid "%2 character"
@@ -472,77 +492,77 @@ msgid_plural "%2 characters"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/mainwindow.cpp:457
+#: src/mainwindow.cpp:468
 #, kde-format
 msgctxt "@info:status word count, then character count"
 msgid "%1 · %2"
 msgstr ""
 
-#: src/mainwindow.cpp:458
+#: src/mainwindow.cpp:469
 #, kde-format
 msgid "Counted in the text as it reads: Markdown markers, link addresses and line breaks aren't included"
 msgstr ""
 
-#: src/mainwindow.cpp:554
+#: src/mainwindow.cpp:565
 #, kde-format
 msgid "Open Markdown File"
 msgstr ""
 
-#: src/mainwindow.cpp:565
+#: src/mainwindow.cpp:576
 #, kde-format
 msgid "“%1” is no longer there. It may have been moved, renamed or deleted, so it has been removed from the recent files."
 msgstr ""
 
-#: src/mainwindow.cpp:568
+#: src/mainwindow.cpp:579
 #, kde-format
 msgid "File Not Found"
 msgstr ""
 
-#: src/mainwindow.cpp:587
+#: src/mainwindow.cpp:598
 #, kde-format
 msgid "Open Folder"
 msgstr ""
 
-#: src/mainwindow.cpp:609
+#: src/mainwindow.cpp:620
 #, kde-format
 msgid ""
 "Could not open %1:\n"
 "%2"
 msgstr ""
 
-#: src/mainwindow.cpp:629 src/mainwindow.cpp:634
+#: src/mainwindow.cpp:640 src/mainwindow.cpp:645
 #, kde-format
 msgid ""
 "Could not save %1:\n"
 "%2"
 msgstr ""
 
-#: src/mainwindow.cpp:656
+#: src/mainwindow.cpp:667
 #, kde-format
 msgid "Save As"
 msgstr ""
 
-#: src/mainwindow.cpp:671 src/mainwindow.cpp:694 src/mainwindow.cpp:719
+#: src/mainwindow.cpp:682 src/mainwindow.cpp:705 src/mainwindow.cpp:730
 #, kde-format
 msgid "Untitled"
 msgstr ""
 
-#: src/mainwindow.cpp:673
+#: src/mainwindow.cpp:684
 #, kde-format
 msgid "“%1” has unsaved changes. Save them?"
 msgstr ""
 
-#: src/mainwindow.cpp:674
+#: src/mainwindow.cpp:685
 #, kde-format
 msgid "Unsaved Changes"
 msgstr ""
 
-#: src/mainwindow.cpp:697
+#: src/mainwindow.cpp:708
 #, kde-format
 msgid "Export"
 msgstr ""
 
-#: src/mainwindow.cpp:713
+#: src/mainwindow.cpp:724
 #, kde-format
 msgid ""
 "Export failed:\n"
@@ -626,40 +646,55 @@ msgstr ""
 
 #: src/settingsdialog.cpp:76
 #, kde-format
-msgid "Check spelling as you type"
+msgid "Format text as you type (WYSIWYG)"
 msgstr ""
 
 #: src/settingsdialog.cpp:78
 #, kde-format
-msgid "Spelling:"
+msgid "Off: every line shows its full Markdown source, and tables, formulas and images show as text"
+msgstr ""
+
+#: src/settingsdialog.cpp:79
+#, kde-format
+msgid "Editing:"
 msgstr ""
 
 #: src/settingsdialog.cpp:81
 #, kde-format
-msgid "System default"
+msgid "Check spelling as you type"
+msgstr ""
+
+#: src/settingsdialog.cpp:83
+#, kde-format
+msgid "Spelling:"
 msgstr ""
 
 #: src/settingsdialog.cpp:86
 #, kde-format
+msgid "System default"
+msgstr ""
+
+#: src/settingsdialog.cpp:91
+#, kde-format
 msgid "Install more dictionaries with the hunspell-* packages"
 msgstr ""
 
-#: src/settingsdialog.cpp:88
+#: src/settingsdialog.cpp:93
 #, kde-format
 msgid "Dictionary:"
 msgstr ""
 
-#: src/settingsdialog.cpp:90
+#: src/settingsdialog.cpp:95
 #, kde-format
 msgid "Load images from the web"
 msgstr ""
 
-#: src/settingsdialog.cpp:92
+#: src/settingsdialog.cpp:97
 #, kde-format
 msgid "Images:"
 msgstr ""
 
-#: src/settingsdialog.cpp:93
+#: src/settingsdialog.cpp:98
 #, kde-format
 msgid "Pictures linked from websites are downloaded when a document is opened. Turn this off to work offline or keep your reading private."
 msgstr ""

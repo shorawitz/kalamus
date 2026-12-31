@@ -19,6 +19,10 @@
     </group>
 
     <group name="View">
+        <entry name="Wysiwyg" type="Bool">
+            <label>Format text as you type (WYSIWYG); off shows all Markdown source</label>
+            <default>true</default>
+        </entry>
         <entry name="LimitLineWidth" type="Bool">
             <label>Keep lines at a comfortable reading width</label>
             <default>true</default>
